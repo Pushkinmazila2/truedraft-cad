@@ -4,6 +4,7 @@
 		DetectedRoom,
 		Fixture,
 		FloorMaterial,
+		FloorPlan,
 		Opening,
 		OpeningKind,
 		Point2D,
@@ -20,14 +21,18 @@
 		wallAngle,
 		wallLength
 	} from '#lib/cad/geometry.js';
+	import { roomSnapTargets, snapRoomDelta, type RoomSnapKind } from '#lib/cad/roomMove.js';
+	import { itemsInRect, selectionSnapInfo, type MarqueeMode } from '#lib/cad/selectionOps.js';
+	import type { Selection } from './store.svelte.js';
 	import type { StudioStore } from './store.svelte.js';
 
 	interface Props {
 		store: StudioStore;
+		modalOpen?: boolean;
 		onRequestCalibrate?: (pixelDist: number, p1: Point2D, p2: Point2D) => void;
 	}
 
-	let { store, onRequestCalibrate }: Props = $props();
+	let { store, modalOpen = false, onRequestCalibrate }: Props = $props();
 
 	const RULER_SIZE = 24;
 	const MIN_ZOOM = 15;
@@ -74,6 +79,16 @@
 	let inlineTextVal = $state('');
 	let inlineInputEl = $state<HTMLInputElement | null>(null);
 
+	// Inline dimension value editor
+	type DimTarget = { kind: 'wall' | 'dimension'; id: string };
+	let dimEdit = $state<{ target: DimTarget; screen: Point2D; value: string } | null>(null);
+	let dimEditInputEl = $state<HTMLInputElement | null>(null);
+	let dimEditWall = $derived(
+		dimEdit?.target.kind === 'wall'
+			? store.plan.walls.find((w) => w.id === dimEdit?.target.id) ?? null
+			: null
+	);
+
 	// Pan / drag state
 	let spaceHeld = $state(false);
 	let spaceDragged = false;
@@ -114,6 +129,35 @@
 				historyPushed: boolean;
 		  }
 		| {
+				kind: 'room_move';
+				room: DetectedRoom;
+				base: FloorPlan;
+				/** Snap targets for an attached move and for an unsnapped (Alt) move. */
+				targets: Wall[];
+				detachTargets: Wall[];
+				startWorld: Point2D;
+				historyPushed: boolean;
+				/** Shown the "can't move" hint once already. */
+				warned: boolean;
+		  }
+		| {
+				kind: 'multi_move';
+				items: Selection[];
+				base: FloorPlan;
+				/** Moving wall corners and the walls they may snap to. */
+				points: Point2D[];
+				targets: Wall[];
+				startWorld: Point2D;
+				historyPushed: boolean;
+				warned: boolean;
+		  }
+		| {
+				kind: 'marquee';
+				start: Point2D;
+				additive: boolean;
+				historyPushed: boolean;
+		  }
+		| {
 				kind: 'annotation_move';
 				annotationId: string;
 				offsetX: number;
@@ -122,6 +166,9 @@
 		  };
 
 	let dragState: DragState | null = null;
+	/** Drag-select box being drawn (world coords); crossing = right-to-left. */
+	let marquee = $state<{ a: Point2D; b: Point2D; mode: MarqueeMode } | null>(null);
+	let roomSnap = $state<{ kind: RoomSnapKind; points: Point2D[] }>({ kind: 'none', points: [] });
 
 	// Underlay image cache
 	let underlayImg = $state<HTMLImageElement | null>(null);
@@ -434,9 +481,7 @@
 		if (layers.rooms) {
 			for (const room of computed.rooms) {
 				const isSelected =
-					interactive &&
-					store.selection?.kind === 'room' &&
-					(store.selection.id === room.id || store.selection.id === room.centroidKey);
+					interactive && (store.isSelected('room', room.centroidKey) || store.isSelected('room', room.id));
 				drawRoom(ctx, room, z, isSelected);
 			}
 		}
@@ -445,7 +490,7 @@
 			if (layers.fixtures) {
 				for (const fx of plan.fixtures) {
 					const isSelected =
-						interactive && store.selection?.kind === 'fixture' && store.selection.id === fx.id;
+						interactive && store.isSelected('fixture', fx.id);
 					drawFixture(ctx, fx, z, isSelected);
 				}
 			}
@@ -459,7 +504,7 @@
 			if (layers.walls) {
 			for (const wp of computed.wallPolygons) {
 				const isSelected =
-					interactive && store.selection?.kind === 'wall' && store.selection.id === wp.wallId;
+					interactive && store.isSelected('wall', wp.wallId);
 				drawWallPolygon(ctx, wp.corners, wp.exterior, z, isSelected);
 			}
 			// Selected wall endpoint handles
@@ -478,67 +523,34 @@
 				const wall = plan.walls.find((w) => w.id === op.wallId);
 				if (!wall) continue;
 				const isSelected =
-					interactive && store.selection?.kind === 'opening' && store.selection.id === op.id;
+					interactive && store.isSelected('opening', op.id);
 				drawOpening(ctx, wall, op, z, bgColor, isSelected);
 			}
 		}
 
-			// 7. Automatic wall dimensions
-			if (layers.dimensions) {
-				const hasMatchingCustomDim = (w: (typeof plan.walls)[number]) =>
-					plan.dimensions.some(
-						(d) =>
-							(Math.hypot(d.x1 - w.x1, d.y1 - w.y1) < 0.25 &&
-								Math.hypot(d.x2 - w.x2, d.y2 - w.y2) < 0.25) ||
-							(Math.hypot(d.x1 - w.x2, d.y1 - w.y2) < 0.25 &&
-								Math.hypot(d.x2 - w.x1, d.y2 - w.y1) < 0.25)
-					);
-
+			// Orientation rule badges (editor only)
+			if (interactive && layers.walls) {
 				for (const w of plan.walls) {
-					const len = wallLength(w);
-					if (len < 0.35) continue;
-					const isSelected =
-						interactive && store.selection?.kind === 'wall' && store.selection.id === w.id;
-					if (!isSelected && hasMatchingCustomDim(w)) continue;
-					if (!w.exterior && !isSelected && z < 44) continue;
-					const offset = w.exterior ? -0.42 : 0.28;
-					drawDimensionLine(
-						ctx,
-						{ x: w.x1, y: w.y1 },
-						{ x: w.x2, y: w.y2 },
-						offset,
-						formatLength(len, plan.units),
-						z,
-						isSelected ? '#1D4ED8' : '#525B66',
-						bgColor
-					);
+					if (w.constraint) drawConstraintBadge(ctx, w, z);
 				}
-
-			// Custom dimensions
-			for (const d of plan.dimensions) {
-				const isSelected =
-					interactive && store.selection?.kind === 'dimension' && store.selection.id === d.id;
-				const len = Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
-				drawDimensionLine(
-					ctx,
-					{ x: d.x1, y: d.y1 },
-					{ x: d.x2, y: d.y2 },
-					d.offset,
-					d.label || formatLength(len, plan.units),
-					z,
-					isSelected ? '#1D4ED8' : '#111418',
-					bgColor
-				);
 			}
-		}
+
+			// 7. Automatic wall dimensions + custom dimensions
+			if (layers.dimensions) {
+				for (const d of dimensionLabels(z, interactive)) {
+					drawDimensionLine(ctx, d.p1, d.p2, d.offset, d.label, z, d.color, bgColor);
+				}
+			}
+
+			// Fixed origin marker (editor only)
+			if (interactive && plan.origin) {
+				drawOriginMarker(ctx, plan.origin, z);
+			}
 
 		// 8. Text annotations
 		if (layers.annotations) {
 			for (const ann of plan.annotations) {
-				const isSelected =
-					interactive &&
-					store.selection?.kind === 'annotation' &&
-					store.selection.id === ann.id;
+				const isSelected = interactive && store.isSelected('annotation', ann.id);
 				drawAnnotation(ctx, ann, z, isSelected);
 			}
 		}
@@ -1058,6 +1070,180 @@
 		ctx.restore();
 	}
 
+	function drawOriginMarker(ctx: CanvasRenderingContext2D, o: Point2D, z: number): void {
+		ctx.save();
+		ctx.translate(o.x, o.y);
+		ctx.scale(1 / z, 1 / z);
+		ctx.strokeStyle = '#DC2626';
+		ctx.fillStyle = '#FFFFFF';
+		ctx.lineWidth = 1.6;
+		ctx.beginPath();
+		ctx.arc(0, 0, 7, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.moveTo(-12, 0);
+		ctx.lineTo(12, 0);
+		ctx.moveTo(0, -12);
+		ctx.lineTo(0, 12);
+		ctx.stroke();
+		ctx.fillStyle = '#DC2626';
+		ctx.beginPath();
+		ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.restore();
+	}
+
+	function drawConstraintBadge(ctx: CanvasRenderingContext2D, w: Wall, z: number): void {
+		const mx = (w.x1 + w.x2) / 2;
+		const my = (w.y1 + w.y2) / 2;
+		const size = 13;
+		ctx.save();
+		ctx.translate(mx, my);
+		ctx.scale(1 / z, 1 / z);
+		ctx.fillStyle = '#FFFFFF';
+		ctx.strokeStyle = '#1D4ED8';
+		ctx.lineWidth = 1.2;
+		ctx.fillRect(-size / 2, -size / 2, size, size);
+		ctx.strokeRect(-size / 2, -size / 2, size, size);
+		ctx.fillStyle = '#1D4ED8';
+		ctx.font = '700 9px "JetBrains Mono", monospace';
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'middle';
+		ctx.fillText(w.constraint === 'horizontal' ? 'H' : 'V', 0, 0.5);
+		ctx.restore();
+	}
+
+	interface DimensionLabel {
+		target: DimTarget;
+		p1: Point2D;
+		p2: Point2D;
+		offset: number;
+		label: string;
+		color: string;
+	}
+
+	/** Every dimension currently drawn on the plan (auto wall dims first, then custom ones). */
+	function dimensionLabels(z: number, interactive: boolean): DimensionLabel[] {
+		const plan = store.plan;
+		const out: DimensionLabel[] = [];
+		const hasMatchingCustomDim = (w: Wall) =>
+			plan.dimensions.some(
+				(d) =>
+					(Math.hypot(d.x1 - w.x1, d.y1 - w.y1) < 0.25 &&
+						Math.hypot(d.x2 - w.x2, d.y2 - w.y2) < 0.25) ||
+					(Math.hypot(d.x1 - w.x2, d.y1 - w.y2) < 0.25 &&
+						Math.hypot(d.x2 - w.x1, d.y2 - w.y1) < 0.25)
+			);
+
+		for (const w of plan.walls) {
+			const len = wallLength(w);
+			if (len < 0.35) continue;
+			const isSelected =
+				interactive && store.isSelected('wall', w.id);
+			if (!isSelected && w.lockedLength === undefined && hasMatchingCustomDim(w)) continue;
+			if (!w.exterior && !isSelected && z < 44) continue;
+			out.push({
+				target: { kind: 'wall', id: w.id },
+				p1: { x: w.x1, y: w.y1 },
+				p2: { x: w.x2, y: w.y2 },
+				offset: w.exterior ? -0.42 : 0.28,
+				label: (interactive && w.lockedLength !== undefined ? '🔒 ' : '') + formatLength(len, plan.units),
+				color: isSelected ? '#1D4ED8' : '#525B66'
+			});
+		}
+
+		for (const d of plan.dimensions) {
+			const isSelected =
+				interactive && store.isSelected('dimension', d.id);
+			const len = Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
+			out.push({
+				target: { kind: 'dimension', id: d.id },
+				p1: { x: d.x1, y: d.y1 },
+				p2: { x: d.x2, y: d.y2 },
+				offset: d.offset,
+				label: d.label || formatLength(len, plan.units),
+				color: isSelected ? '#1D4ED8' : '#111418'
+			});
+		}
+		return out;
+	}
+
+	const DIM_LABEL_FONT = '500 10px "JetBrains Mono", monospace';
+	let measureCtx: CanvasRenderingContext2D | null = null;
+
+	function measureDimLabel(text: string): number {
+		measureCtx ??= document.createElement('canvas').getContext('2d');
+		if (!measureCtx) return text.length * 6.2;
+		measureCtx.font = DIM_LABEL_FONT;
+		return measureCtx.measureText(text).width;
+	}
+
+	/** Label centre (world) and reading angle, matching drawDimensionLine's layout. */
+	function dimLabelFrame(d: DimensionLabel): { center: Point2D; angle: number } | null {
+		const dx = d.p2.x - d.p1.x;
+		const dy = d.p2.y - d.p1.y;
+		const len = Math.hypot(dx, dy);
+		if (len < 1e-4) return null;
+		const nx = -dy / len;
+		const ny = dx / len;
+		const center = {
+			x: (d.p1.x + d.p2.x) / 2 + nx * d.offset,
+			y: (d.p1.y + d.p2.y) / 2 + ny * d.offset
+		};
+		let angle = Math.atan2(dy, dx);
+		if (angle > Math.PI / 2 || angle < -Math.PI / 2) angle += Math.PI;
+		return { center, angle };
+	}
+
+	function hitDimensionLabel(worldPt: Point2D): DimensionLabel | null {
+		if (!store.plan.layers.dimensions) return null;
+		const labels = dimensionLabels(zoom, true);
+		// Custom dimensions are drawn last (on top), so test them first.
+		for (let i = labels.length - 1; i >= 0; i--) {
+			const d = labels[i];
+			const frame = dimLabelFrame(d);
+			if (!frame) continue;
+			const rx = (worldPt.x - frame.center.x) * zoom;
+			const ry = (worldPt.y - frame.center.y) * zoom;
+			const c = Math.cos(-frame.angle);
+			const sn = Math.sin(-frame.angle);
+			const lx = rx * c - ry * sn;
+			const ly = rx * sn + ry * c;
+			const halfW = measureDimLabel(d.label) / 2 + 6;
+			if (Math.abs(lx) <= halfW && Math.abs(ly) <= 9) return d;
+		}
+		return null;
+	}
+
+	function openDimensionEditor(d: DimensionLabel): void {
+		const frame = dimLabelFrame(d);
+		if (!frame) return;
+		const len = Math.hypot(d.p2.x - d.p1.x, d.p2.y - d.p1.y);
+		dimEdit = {
+			target: d.target,
+			screen: worldToScreen(frame.center.x, frame.center.y),
+			value: formatLength(len, store.plan.units)
+		};
+		// Focus after the pointer's own mousedown/focus handling has finished.
+		setTimeout(() => {
+			dimEditInputEl?.focus();
+			dimEditInputEl?.select();
+		}, 0);
+	}
+
+	function commitDimensionEdit(): void {
+		if (!dimEdit) return;
+		const { target, value } = dimEdit;
+		dimEdit = null;
+		const meters = parseLength(value, store.plan.units);
+		if (meters === null || !(meters >= 0.05)) {
+			store.showToast(`Couldn't read "${value}" as a length.`, 'error');
+			return;
+		}
+		store.setMeasuredLength(target, meters);
+	}
+
 	function drawDimensionLine(
 		ctx: CanvasRenderingContext2D,
 		p1: Point2D,
@@ -1121,11 +1307,10 @@
 		if (angle > Math.PI / 2 || angle < -Math.PI / 2) {
 			angle += Math.PI;
 		}
-		const fontPx = 10;
 		ctx.translate(midX, midY);
 		ctx.rotate(angle);
 		ctx.scale(1 / z, 1 / z);
-		ctx.font = `500 ${fontPx}px "JetBrains Mono", monospace`;
+		ctx.font = DIM_LABEL_FONT;
 		const textW = ctx.measureText(label).width;
 		const padX = 4;
 		const pillH = 14;
@@ -1188,13 +1373,35 @@
 			ctx.restore();
 		}
 
+		// Drag-select box: solid for window (left→right), dashed for crossing (right→left)
+		if (marquee) {
+			const x = Math.min(marquee.a.x, marquee.b.x);
+			const y = Math.min(marquee.a.y, marquee.b.y);
+			const w = Math.abs(marquee.b.x - marquee.a.x);
+			const h = Math.abs(marquee.b.y - marquee.a.y);
+			ctx.save();
+			const crossing = marquee.mode === 'crossing';
+			ctx.fillStyle = crossing ? 'rgba(22, 163, 74, 0.08)' : 'rgba(29, 78, 216, 0.08)';
+			ctx.strokeStyle = crossing ? '#16A34A' : '#1D4ED8';
+			ctx.lineWidth = 1.2 / z;
+			if (crossing) ctx.setLineDash([6 / z, 4 / z]);
+			ctx.fillRect(x, y, w, h);
+			ctx.strokeRect(x, y, w, h);
+			ctx.restore();
+		}
+
+		// Room move snap markers
+		for (const p of roomSnap.points) {
+			drawSnapReticle(ctx, p, z, roomSnap.kind === 'corner' ? 'endpoint' : 'ortho');
+		}
+
 		// Wall drawing preview
 		if (store.tool === 'wall') {
 			if (wallStart) {
 				const end = snappedWorld;
 				const len = Math.hypot(end.x - wallStart.x, end.y - wallStart.y);
 				const ang = Math.atan2(end.y - wallStart.y, end.x - wallStart.x);
-				const thick = store.activeWallExterior ? 0.1524 : 0.1143;
+				const thick = store.newWallProps().thickness;
 
 				ctx.save();
 				ctx.translate(wallStart.x, wallStart.y);
@@ -1638,6 +1845,8 @@
 
 	function onPointerDown(e: PointerEvent): void {
 		if (!canvasEl) return;
+		// An undecided inspector preview must not end up in a drag's base snapshot.
+		store.interruptPreview();
 		const pt = getCanvasLocalPoint(e);
 		const worldPt = screenToWorld(pt.x, pt.y);
 		cursorScreen = pt;
@@ -1687,12 +1896,9 @@
 							y1: wallStart.y,
 							x2: snappedWorld.x,
 							y2: snappedWorld.y,
-							thickness: store.activeWallExterior ? 0.1524 : 0.1143,
-							height: 2.7432,
-							exterior: store.activeWallExterior,
-							material: 'drywall'
+							...store.newWallProps()
 						});
-						store.selection = { kind: 'wall', id: created.id };
+						store.selectItems([{ kind: 'wall', id: created.id }]);
 						wallStart = { ...snappedWorld };
 						typedLengthBuf = '';
 					}
@@ -1721,7 +1927,7 @@
 						swingDir: 1,
 						swingSide: 1
 					});
-					store.selection = { kind: 'opening', id: created.id };
+					store.selectItems([{ kind: 'opening', id: created.id }]);
 				} else {
 					store.showToast('Click directly on a wall to place an opening', 'info');
 				}
@@ -1741,7 +1947,7 @@
 						height: sym.defaultHeight,
 						elevation: sym.defaultElevation
 					});
-					store.selection = { kind: 'fixture', id: created.id };
+					store.selectItems([{ kind: 'fixture', id: created.id }]);
 				}
 				break;
 			}
@@ -1764,7 +1970,7 @@
 						y2: dimP2.y,
 						offset
 					});
-					store.selection = { kind: 'dimension', id: created.id };
+					store.selectItems([{ kind: 'dimension', id: created.id }]);
 					dimStep = 0;
 					dimP1 = null;
 					dimP2 = null;
@@ -1797,10 +2003,52 @@
 			}
 
 			case 'select': {
+				// Shift-click toggles an item in or out of the selection.
+				if (e.shiftKey) {
+					const item = selectionItemAt(worldPt);
+					if (item) {
+						toggleInSelection(item);
+						dragState = null;
+						return;
+					}
+				} else if (store.multiSelection.length > 0) {
+					// Pressing on anything that is part of the multi-selection drags the whole selection.
+					if (multiSelectionContains(worldPt)) {
+						const items = [...store.multiSelection];
+						const info = selectionSnapInfo(store.plan, items);
+						dragState = {
+							kind: 'multi_move',
+							items,
+							base: store.snapshotPlan(),
+							points: info.points,
+							targets: info.targets,
+							startWorld: { ...worldPt },
+							historyPushed: false,
+							warned: false
+						};
+						canvasEl.setPointerCapture(e.pointerId);
+						return;
+					}
+					store.multiSelection = [];
+				}
+				const dimHit = hitDimensionLabel(worldPt);
+				if (dimHit) {
+					store.selection = { kind: dimHit.target.kind, id: dimHit.target.id };
+					dragState = null;
+					openDimensionEditor(dimHit);
+					return;
+				}
 				const { hit } = hitTestSelection(worldPt);
 				if (!hit) {
-					store.selection = null;
-					dragState = null;
+					// Empty space: start a drag-select box (Shift adds to the current selection).
+					if (!e.shiftKey) store.clearSelection();
+					dragState = {
+						kind: 'marquee',
+						start: { ...worldPt },
+						additive: e.shiftKey,
+						historyPushed: false
+					};
+					canvasEl.setPointerCapture(e.pointerId);
 					return;
 				}
 				switch (hit.kind) {
@@ -1884,6 +2132,17 @@
 
 					case 'room':
 						store.selection = { kind: 'room', id: hit.room.centroidKey };
+						dragState = {
+							kind: 'room_move',
+							room: hit.room,
+							base: store.snapshotPlan(),
+							targets: roomSnapTargets(store.plan, hit.room.polygon),
+							detachTargets: roomSnapTargets(store.plan, hit.room.polygon, true),
+							startWorld: { ...worldPt },
+							historyPushed: false,
+							warned: false
+						};
+						canvasEl.setPointerCapture(e.pointerId);
 						break;
 				}
 				break;
@@ -1911,6 +2170,76 @@
 		snapGuides = snapRes.guides;
 
 		if (!dragState) return;
+
+		if (dragState.kind === 'marquee') {
+			marquee = {
+				a: dragState.start,
+				b: { ...worldPt },
+				mode: worldPt.x >= dragState.start.x ? 'window' : 'crossing'
+			};
+			return;
+		}
+
+		if (dragState.kind === 'multi_move') {
+			const res = snapRoomDelta(
+				dragState.points,
+				store.snap.endpoint ? dragState.targets : [],
+				worldPt.x - dragState.startWorld.x,
+				worldPt.y - dragState.startWorld.y,
+				12 / zoom,
+				store.snap.grid ? store.snap.gridStepM : 0.01
+			);
+			roomSnap = { kind: res.kind, points: res.points };
+			if (res.dx === 0 && res.dy === 0 && !dragState.historyPushed) return;
+			const applied = store.moveSelectionFrom(dragState.base, dragState.items, res.dx, res.dy, {
+				historyPushed: dragState.historyPushed
+			});
+			if (applied) {
+				dragState.historyPushed = true;
+			} else if (!dragState.warned) {
+				dragState.warned = true;
+				roomSnap = { kind: 'none', points: [] };
+				store.showToast(
+					'The selection includes the fixed origin corner, so it stays put. Double-click the origin to release it.',
+					'info'
+				);
+			}
+			return;
+		}
+
+		if (dragState.kind === 'room_move') {
+			// Alt (Option) unsnaps the room from walls it shares; it can be toggled mid-drag.
+			const detach = e.altKey;
+			const res = snapRoomDelta(
+				dragState.room.polygon,
+				store.snap.endpoint ? (detach ? dragState.detachTargets : dragState.targets) : [],
+				worldPt.x - dragState.startWorld.x,
+				worldPt.y - dragState.startWorld.y,
+				12 / zoom,
+				store.snap.grid ? store.snap.gridStepM : 0.01
+			);
+			const { dx, dy } = res;
+			roomSnap = { kind: res.kind, points: res.points };
+			// A plain click on a room selects it without creating an undo entry.
+			if (dx === 0 && dy === 0 && !dragState.historyPushed) return;
+			const applied = store.moveRoomFrom(dragState.base, dragState.room, dx, dy, {
+				detach,
+				historyPushed: dragState.historyPushed
+			});
+			if (applied) {
+				dragState.historyPushed = true;
+			} else {
+				roomSnap = { kind: 'none', points: [] };
+				if (!dragState.warned) {
+					dragState.warned = true;
+					store.showToast(
+						'This room holds the fixed origin corner. Hold Alt to unsnap it from the walls it shares, or double-click the origin to release it.',
+						'info'
+					);
+				}
+			}
+			return;
+		}
 
 		if (!dragState.historyPushed) {
 			store.pushHistory();
@@ -2026,9 +2355,10 @@
 					originY: y,
 					widthM: w,
 					depthM: h,
-					exterior: store.activeWallExterior
+					exterior: store.newWallProps().exterior
 				});
-				store.addWallsBatch(boxWalls);
+				const typeId = store.activeWallType?.id;
+				store.addWallsBatch(typeId ? boxWalls.map((bw) => ({ ...bw, typeId })) : boxWalls);
 			}
 			if (canvasEl?.hasPointerCapture(e.pointerId)) {
 				canvasEl.releasePointerCapture(e.pointerId);
@@ -2036,23 +2366,122 @@
 			return;
 		}
 
+		if (dragState?.kind === 'marquee') {
+			const box = marquee;
+			const additive = dragState.additive;
+			marquee = null;
+			if (box && Math.hypot(box.b.x - box.a.x, box.b.y - box.a.y) * zoom > 4) {
+				const rect = {
+					minX: Math.min(box.a.x, box.b.x),
+					minY: Math.min(box.a.y, box.b.y),
+					maxX: Math.max(box.a.x, box.b.x),
+					maxY: Math.max(box.a.y, box.b.y)
+				};
+				const found = itemsInRect(store.plan, store.computed.rooms, rect, box.mode) as Selection[];
+				const base = additive ? currentSelectionItems() : [];
+				const merged = [...base];
+				for (const it of found) {
+					if (!merged.some((m) => m.kind === it.kind && m.id === it.id)) merged.push(it);
+				}
+				store.selectItems(merged);
+			}
+		}
+
 		if (dragState) {
 			dragState = null;
+			roomSnap = { kind: 'none', points: [] };
 			if (canvasEl?.hasPointerCapture(e.pointerId)) {
 				canvasEl.releasePointerCapture(e.pointerId);
 			}
 		}
 	}
 
-	function onDoubleClick(): void {
+	/** True if the point hits an item of the multi-selection, or lies inside a selected room. */
+	function multiSelectionContains(worldPt: Point2D): boolean {
+		const item = selectionItemAt(worldPt);
+		if (item && store.isSelected(item.kind, item.id)) return true;
+		return store.computed.rooms.some(
+			(r) => store.isSelected('room', r.centroidKey) && pointInPolygon(worldPt, r.polygon)
+		);
+	}
+
+	function currentSelectionItems(): Selection[] {
+		if (store.multiSelection.length > 0) return [...store.multiSelection];
+		return store.selection ? [store.selection] : [];
+	}
+
+	function toggleInSelection(item: Selection): void {
+		const items = currentSelectionItems();
+		const idx = items.findIndex((s) => s.kind === item.kind && s.id === item.id);
+		if (idx >= 0) items.splice(idx, 1);
+		else items.push(item);
+		store.selectItems(items);
+	}
+
+	/** The selectable item under the cursor (ignores handles), for Shift-click toggling. */
+	function selectionItemAt(worldPt: Point2D): Selection | null {
+		const { hit } = hitTestSelection(worldPt);
+		if (!hit) return null;
+		switch (hit.kind) {
+			case 'fixture':
+			case 'fixture_rotate':
+				return { kind: 'fixture', id: hit.fixture.id };
+			case 'wall':
+			case 'wall_endpoint':
+				return { kind: 'wall', id: hit.wall.id };
+			case 'opening':
+				return { kind: 'opening', id: hit.opening.id };
+			case 'annotation':
+				return { kind: 'annotation', id: hit.annotation.id };
+			case 'dimension':
+				return { kind: 'dimension', id: hit.id };
+			case 'room':
+				return { kind: 'room', id: hit.room.centroidKey };
+		}
+	}
+
+	function onDoubleClick(e: MouseEvent): void {
 		if (store.tool === 'wall' && wallStart) {
 			wallStart = null;
 			typedLengthBuf = '';
+			return;
 		}
+		if (store.tool === 'select') {
+			const pt = getCanvasLocalPoint(e);
+			const corner = nearestWallCorner(screenToWorld(pt.x, pt.y), 11 / zoom);
+			if (!corner) return;
+			const o = store.plan.origin;
+			if (o && Math.hypot(o.x - corner.x, o.y - corner.y) < 1e-6) {
+				store.setOrigin(null);
+				store.showToast('Origin cleared', 'info');
+			} else {
+				store.setOrigin(corner);
+				store.showToast('Corner set as fixed origin. It will never move.', 'success');
+			}
+		}
+	}
+
+	function nearestWallCorner(p: Point2D, tol: number): Point2D | null {
+		let best: Point2D | null = null;
+		let bestD = tol;
+		for (const w of store.plan.walls) {
+			for (const c of [
+				{ x: w.x1, y: w.y1 },
+				{ x: w.x2, y: w.y2 }
+			]) {
+				const d = Math.hypot(c.x - p.x, c.y - p.y);
+				if (d <= bestD) {
+					bestD = d;
+					best = c;
+				}
+			}
+		}
+		return best;
 	}
 
 	function onWheel(e: WheelEvent): void {
 		e.preventDefault();
+		dimEdit = null; // its screen position would go stale
 		const pt = getCanvasLocalPoint(e);
 		// Pinch-to-zoom on trackpads fires wheel with ctrlKey=true
 		if (e.ctrlKey) {
@@ -2080,7 +2509,7 @@
 			fontSize: 1,
 			rotationDeg: 0
 		});
-		store.selection = { kind: 'annotation', id: created.id };
+		store.selectItems([{ kind: 'annotation', id: created.id }]);
 		inlineTextPos = null;
 		inlineTextVal = '';
 	}
@@ -2094,6 +2523,7 @@
 	}
 
 	function onKeyDown(e: KeyboardEvent): void {
+		if (modalOpen) return;
 		if (isTypingInInput(e.target)) return;
 
 		// Undo / Redo
@@ -2123,12 +2553,9 @@
 						y1: wallStart.y,
 						x2: endX,
 						y2: endY,
-						thickness: store.activeWallExterior ? 0.1524 : 0.1143,
-						height: 2.7432,
-						exterior: store.activeWallExterior,
-						material: 'drywall'
+						...store.newWallProps()
 					});
-					store.selection = { kind: 'wall', id: created.id };
+					store.selectItems([{ kind: 'wall', id: created.id }]);
 					wallStart = { x: endX, y: endY };
 					typedLengthBuf = '';
 				} else {
@@ -2154,6 +2581,13 @@
 		}
 
 		if (e.key === 'Escape') {
+			if (e.defaultPrevented) return;
+			const activeDrag = dragState;
+			dragState = null;
+			roomSnap = { kind: 'none', points: [] };
+			if (activeDrag?.historyPushed) {
+				store.undo();
+			}
 			wallStart = null;
 			typedLengthBuf = '';
 			roomDragStart = null;
@@ -2162,12 +2596,15 @@
 			dimP2 = null;
 			calibrateP1 = null;
 			inlineTextPos = null;
-			store.selection = null;
+			dimEdit = null;
+			marquee = null;
+			store.clearSelection();
+			store.setTool('select');
 			return;
 		}
 
 		if (e.key === 'Delete' || e.key === 'Backspace') {
-			if (store.selection) {
+			if (store.selection || store.multiSelection.length > 0) {
 				e.preventDefault();
 				store.deleteSelection();
 			}
@@ -2297,7 +2734,10 @@
 		const _img = underlayImg;
 		const _ghost = store.showGhostBelow;
 		const _below = store.belowLevel;
-		void [_plan, _comp, _sel, _tool, _cur, _snap, _ws, _rs, _rot, _ds, _cp, _img, _ghost, _below];
+		const _roomSnap = roomSnap;
+		const _marquee = marquee;
+		const _multi = store.multiSelection;
+		void [_marquee, _multi, _plan, _comp, _sel, _tool, _cur, _snap, _ws, _rs, _rot, _ds, _cp, _img, _ghost, _below, _roomSnap];
 
 		const dpr = window.devicePixelRatio || 1;
 		if (canvasEl.width !== Math.round(_w * dpr) || canvasEl.height !== Math.round(_h * dpr)) {
@@ -2325,7 +2765,12 @@
 	let cursorStyle = $derived.by(() => {
 		if (isPanning) return 'grabbing';
 		if (spaceHeld || store.tool === 'pan') return 'grab';
-		if (store.tool === 'select') return 'default';
+		if (store.tool === 'select') {
+			// Depends on cursor, camera and plan so it refreshes as any of them change.
+			void [cursorWorld, zoom, store.plan, store.selection];
+			if (!dragState && cursorScreen && hitDimensionLabel(cursorWorld)) return 'text';
+			return 'default';
+		}
 		return 'crosshair';
 	});
 </script>
@@ -2368,6 +2813,65 @@
 		</form>
 	{/if}
 
+	{#if dimEdit}
+		<form
+			class="dim-edit-form"
+			style:left="{dimEdit.screen.x}px"
+			style:top="{dimEdit.screen.y}px"
+			onsubmit={(e) => {
+				e.preventDefault();
+				commitDimensionEdit();
+			}}
+		>
+			<input
+				bind:this={dimEditInputEl}
+				bind:value={dimEdit.value}
+				aria-label="Dimension length"
+				spellcheck="false"
+				autocomplete="off"
+				onblur={() => (dimEdit = null)}
+				onkeydown={(e) => {
+					if (e.key === 'Escape') dimEdit = null;
+				}}
+			/>
+			{#if dimEditWall}
+				<button
+					type="button"
+					class="dim-lock-btn"
+					class:active={dimEditWall.lockedLength !== undefined}
+					title={dimEditWall.lockedLength !== undefined
+						? 'Unlock this length'
+						: 'Lock this length so dragging other elements cannot change it'}
+					aria-label="Toggle length lock"
+					aria-pressed={dimEditWall.lockedLength !== undefined}
+					onmousedown={(e) => e.preventDefault()}
+					onclick={() => {
+						if (!dimEditWall) return;
+						store.setWallLengthLock(dimEditWall.id, dimEditWall.lockedLength === undefined);
+						dimEditInputEl?.focus();
+					}}
+				>
+					{dimEditWall.lockedLength !== undefined ? '🔒' : '🔓'}
+				</button>
+			{/if}
+		</form>
+	{/if}
+
+	<!-- Wall type picker for the drawing tools -->
+	{#if (store.tool === 'wall' || store.tool === 'room') && (store.plan.wallTypes ?? []).length > 0}
+		<label class="draw-type">
+			<span>Wall type</span>
+			<select
+				value={store.activeWallType?.id}
+				onchange={(e) => store.setActiveWallType(e.currentTarget.value)}
+			>
+				{#each store.plan.wallTypes ?? [] as t (t.id)}
+					<option value={t.id}>{t.name} · {t.exterior ? 'Ext' : 'Int'} · {formatLength(t.thickness, store.plan.units)}</option>
+				{/each}
+			</select>
+		</label>
+	{/if}
+
 	<!-- Bottom coordinate & active tool HUD -->
 	<div class="canvas-hud">
 		<div class="hud-coords">
@@ -2394,6 +2898,16 @@
 			</div>
 		{:else if store.tool === 'fixture'}
 			<div class="hud-hint">Click to place · Press R to rotate 45°</div>
+			{:else if store.multiSelection.length > 0}
+				<div class="hud-hint active">
+					{store.multiSelection.length} selected · Drag a selected item to move them · Delete to remove · Shift-click or Shift-drag to add/remove
+				</div>
+			{:else if store.tool === 'select' && !store.selection}
+				<div class="hud-hint">Drag on empty space to select: → inside only · ← touching</div>
+			{:else if store.selection?.kind === 'wall'}
+				<div class="hud-hint">Double-click a corner to make it the fixed origin</div>
+			{:else if store.selection?.kind === 'room'}
+				<div class="hud-hint">Drag to move room · Hold Alt while dragging to unsnap it from shared walls · Delete removes it</div>
 			{:else if store.selection?.kind === 'opening'}
 				<div class="hud-hint">Drag along wall to slide · Press Space to flip swing</div>
 			{/if}
@@ -2437,6 +2951,75 @@
 		min-width: 140px;
 		outline: none;
 		box-shadow: 0 2px 8px rgba(17, 20, 24, 0.12);
+	}
+
+	.dim-edit-form {
+		position: absolute;
+		transform: translate(-50%, -50%);
+		z-index: 20;
+		display: flex;
+		gap: 4px;
+		align-items: center;
+	}
+
+	.dim-edit-form input {
+		font-family: 'JetBrains Mono', ui-monospace, monospace;
+		font-size: 12px;
+		font-weight: 600;
+		color: #111418;
+		background: #ffffff;
+		border: 1.5px solid #1d4ed8;
+		border-radius: 3px;
+		padding: 3px 6px;
+		width: 96px;
+		text-align: center;
+		outline: none;
+		box-shadow: 0 2px 8px rgba(17, 20, 24, 0.12);
+	}
+
+
+	.dim-lock-btn {
+		font-size: 13px;
+		line-height: 1;
+		background: #ffffff;
+		border: 1.5px solid #c9ced6;
+		border-radius: 3px;
+		padding: 4px 5px;
+		cursor: pointer;
+		box-shadow: 0 2px 8px rgba(17, 20, 24, 0.12);
+	}
+
+	.dim-lock-btn.active {
+		border-color: #1d4ed8;
+		background: #eff4ff;
+	}
+
+	.draw-type {
+		position: absolute;
+		top: 34px;
+		left: 34px;
+		z-index: 15;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		padding: 4px 6px 4px 9px;
+		font-size: 11px;
+		font-weight: 600;
+		color: #525b66;
+		background: rgba(255, 255, 255, 0.96);
+		border: 1px solid #e3e6ea;
+		border-radius: 4px;
+		box-shadow: 0 1px 4px rgba(17, 20, 24, 0.08);
+	}
+
+	.draw-type select {
+		font-size: 12px;
+		font-weight: 600;
+		color: #111418;
+		border: 1px solid #c9ced6;
+		border-radius: 3px;
+		padding: 2px 4px;
+		background: #fff;
 	}
 
 	.canvas-hud {

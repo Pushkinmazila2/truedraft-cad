@@ -519,8 +519,9 @@
 		}
 
 		function handleKeydown(e: KeyboardEvent): void {
-			if (e.key === 'Escape' && open && !tracing) {
-				onClose();
+			if (e.key === 'Escape' && open) {
+				e.preventDefault();
+				if (!tracing) onClose();
 			}
 		}
 	</script>

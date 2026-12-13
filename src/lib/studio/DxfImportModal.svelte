@@ -204,7 +204,10 @@
 
 <svelte:window
 	onkeydown={(e) => {
-		if (open && e.key === 'Escape') handleClose();
+		if (open && e.key === 'Escape') {
+			e.preventDefault();
+			handleClose();
+		}
 	}}
 />
 

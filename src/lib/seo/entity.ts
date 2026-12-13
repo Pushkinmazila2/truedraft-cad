@@ -1,4 +1,4 @@
-export const TRUEDRAFT_VERSION = '1.4.25';
+export const TRUEDRAFT_VERSION = '1.5.0';
 
 /**
  * Verified public official profiles for TrueDraft CAD used in Schema.org JSON-LD `sameAs`
@@ -17,6 +17,7 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 	'https://www.hackster.io/truedraftcad',
 	'https://community.osarch.org/discussion/3910/truedraft-cad-agpl-3-0-browser-2d-3d-floor-plan-cad-dxf-r12-ac1009-scale-pdf-manifold-stl',
 	'https://discourse.threejs.org/t/truedraft-cad-agpl-3-0-browser-2d-to-3d-floor-plan-cad-multi-story-cutaway-watertight-stl-export-three-js-0-187-svelte-5/98893',
+	'https://community.home-assistant.io/t/truedraft-cad-agpl-3-0-open-source-browser-2d-3d-floor-plan-studio-svg-4k-png-3d-obj-for-home-assistant-floorplan-dashboards/1039369',
 	'https://makerworld.com/en/@TrueDraftCAD',
 	'https://www.printables.com/@TrueDraftCAD_4418193',
 	'https://www.thingiverse.com/truedraftcad/designs',
@@ -27,7 +28,6 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 	'https://www.myminifactory.com/users/TrueDraftCAD',
 	'https://pinshape.com/users/9135924-truedraftcad',
 	'https://www.cadblocksfree.com/en/marketplace/seller/profile/shop/truedraftcad',
-	'https://www.bibliocad.com/profile/truedraftcad/',
 	'https://medium.com/@truedraftcad',
 	'https://dev.to/truedraftcad',
 	'https://truedraftcad.hashnode.dev',
@@ -76,5 +76,9 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 	'https://hatchlit.com/p/truedraft-cad',
 	'https://www.dirvibe.com/product/truedraft-cad',
 	'https://www.clapstorm.com/p/truedraft-cad',
-	'https://tpecka180.github.io/awesome-indie-projects/projects/1473695101/'
+	'https://tpecka180.github.io/awesome-indie-projects/projects/1473695101/',
+	'https://opensourceprojects.cc/products/truedraft-cad',
+	'https://launchfree.io/listings/truedraft-cad.html',
+	'https://indialt.in/product/truedraft-cad',
+	'https://nextrankhq.com/apps/truedraft-cad'
 ];
