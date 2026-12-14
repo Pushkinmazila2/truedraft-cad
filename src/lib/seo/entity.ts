@@ -18,7 +18,7 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 	'https://community.osarch.org/discussion/3910/truedraft-cad-agpl-3-0-browser-2d-3d-floor-plan-cad-dxf-r12-ac1009-scale-pdf-manifold-stl',
 	'https://discourse.threejs.org/t/truedraft-cad-agpl-3-0-browser-2d-to-3d-floor-plan-cad-multi-story-cutaway-watertight-stl-export-three-js-0-187-svelte-5/98893',
 	'https://makerworld.com/en/@TrueDraftCAD',
-	'https://www.printables.com/@TrueDraftCAD_4418193',
+	'https://www.printables.com/@TrueDraftCAD_5781704',
 	'https://www.thingiverse.com/truedraftcad/designs',
 	'https://thangs.com/designer/truedraftcad',
 	'https://sketchfab.com/truedraftcad',
