@@ -357,7 +357,7 @@ export const PRICING_TIERS: PricingTierInfo[] = [
 			'Clean true-scale PDF (Sheet A1.0 Plan + A2.0 Schedules)',
 			'Layered AutoCAD .DXF (R12 AIA layers) + 3D .OBJ mesh',
 			'Watertight 3D-print .STL (1:50 to 1:200) + 4K PNG, SVG & CSV',
-			'5 AI Sketch / Photo-to-CAD traces + 14-day refund guarantee'
+			'Unlimited edits & re-exports on this project + 5 AI traces'
 		],
 		aiTraces: 5,
 		unlimitedProjects: false,

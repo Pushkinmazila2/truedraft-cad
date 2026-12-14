@@ -25,19 +25,29 @@
 		trackBeginCheckout,
 		trackEvent
 	} from '#lib/analytics.js';
-	import { applyPromoCents, formatUsdCents, readStoredPromoOffer } from '#lib/promo.js';
-	import type { StudioStore } from './store.svelte.js';
+		import {
+			applyPromoCents,
+			clearStoredPromoCode,
+			formatUsdCents,
+			readStoredPromoOffer,
+			savePromoCode,
+			type PromoOffer
+		} from '#lib/promo.js';
+		import type { StudioStore } from './store.svelte.js';
 
-	interface Props {
-		store: StudioStore;
-		open: boolean;
-		onClose: () => void;
-		onExport2dPng: (watermarked: boolean) => void;
-		onExport3dPng: (watermarked: boolean) => void;
-	}
+		interface Props {
+			store: StudioStore;
+			open: boolean;
+			onClose: () => void;
+			onExport2dPng: (watermarked: boolean) => void;
+			onExport3dPng: (watermarked: boolean) => void;
+		}
 
-	let { store, open, onClose, onExport2dPng, onExport3dPng }: Props = $props();
-	let modalPromo = $derived.by(() => (open ? readStoredPromoOffer() : null));
+		let { store, open, onClose, onExport2dPng, onExport3dPng }: Props = $props();
+		let modalPromo = $state<PromoOffer | null>(null);
+		let showPromoEntry = $state(false);
+		let promoInput = $state('');
+		let promoError = $state<string | null>(null);
 
 	const SHEET_OPTIONS: Array<{ value: SheetSize; label: string }> = [
 		{ value: 'letter', label: 'Letter 8.5×11' },
@@ -105,17 +115,19 @@
 	});
 
 	let prevOpen = false;
-		$effect(() => {
-				if (open && !prevOpen) {
-					pdfExportedInSession = false;
-					exportScope = store.isMultiLevel && store.isMultiFloorExportUnlocked() ? 'all' : 'active';
-				trackEvent('export_click', { tier: store.license.tier, meta: { planId: store.plan.id } });
-				if (!store.license.licensed || store.license.tier === 'free') {
-					trackEvent('paywall_view', { tier: store.license.tier, meta: { planId: store.plan.id } });
+			$effect(() => {
+					if (open && !prevOpen) {
+						pdfExportedInSession = false;
+						modalPromo = readStoredPromoOffer();
+						promoError = null;
+						exportScope = store.isMultiLevel && store.isMultiFloorExportUnlocked() ? 'all' : 'active';
+					trackEvent('export_click', { tier: store.license.tier, meta: { planId: store.plan.id } });
+					if (!store.license.licensed || store.license.tier === 'free') {
+						trackEvent('paywall_view', { tier: store.license.tier, meta: { planId: store.plan.id } });
+					}
 				}
-			}
-			prevOpen = open;
-		});
+				prevOpen = open;
+			});
 
 	let licenseBadgeLabel = $derived.by(() => {
 		if (!store.license.licensed || store.license.tier === 'free') return 'Free Preview';
@@ -378,10 +390,10 @@
 			store.persistNow();
 			let redirecting = false;
 
-			try {
-				const attr = captureAttribution();
-				const activePromo = readStoredPromoOffer();
-				const finalCents = applyPromoCents(Math.round(priceUsd * 100), activePromo);
+				try {
+					const attr = captureAttribution();
+					const activePromo = modalPromo ?? readStoredPromoOffer();
+					const finalCents = applyPromoCents(Math.round(priceUsd * 100), activePromo);
 				trackEvent('checkout_click', {
 					tier,
 					valueCents: finalCents,
@@ -427,7 +439,28 @@
 				}
 	}
 
-	async function handleActivateKey(e: SubmitEvent): Promise<void> {
+		function handleApplyPromo(e: SubmitEvent): void {
+			e.preventDefault();
+			promoError = null;
+			const resolved = savePromoCode(promoInput);
+			if (!resolved) {
+				promoError = 'Invalid or expired partner code.';
+				return;
+			}
+			modalPromo = resolved;
+			promoInput = '';
+			showPromoEntry = false;
+			unlockSectionEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			store.showToast(`${resolved.headline} (${resolved.code}) applied to all tiers.`, 'success', 3800);
+		}
+
+		function handleRemovePromo(): void {
+			clearStoredPromoCode();
+			modalPromo = null;
+			promoError = null;
+		}
+
+		async function handleActivateKey(e: SubmitEvent): Promise<void> {
 		e.preventDefault();
 		if (keyLoading) return;
 		keyError = null;
@@ -767,11 +800,12 @@
 										<div class="error-box" bind:this={checkoutErrorEl}>{checkoutError}</div>
 									{/if}
 
-								{#if modalPromo}
-									<div class="reassurance-strip" style="margin-bottom: 10px; border-color: var(--td-success);">
-										<strong>{modalPromo.headline} ({modalPromo.code})</strong> · Applied automatically at Stripe Checkout.
-									</div>
-								{/if}
+										{#if modalPromo}
+											<div class="reassurance-strip promo-active-strip">
+												<span><strong>{modalPromo.headline} ({modalPromo.code})</strong> · Applied automatically at Stripe Checkout.</span>
+												<button type="button" class="promo-remove-btn" onclick={handleRemovePromo}>Remove</button>
+											</div>
+										{/if}
 
 								<div class="tier-grid">
 									{#each PRICING_TIERS as t}
@@ -831,17 +865,17 @@
 											<strong>14-Day 100% Money-Back Guarantee</strong> · Plan auto-saved in this tab · Keep editing &amp; re-exporting · Card, Apple Pay &amp; Google Pay via Stripe · Zero subscription.
 										</div>
 
-										<div class="free-proof-strip">
-											<span class="free-proof-label">Inspect output quality or back up locally before unlocking:</span>
-											<div class="free-proof-actions">
-												<button type="button" class="btn btn-sm" onclick={handleExportWatermarkedProofPdf}>
-													Free Watermarked Proof PDF
-												</button>
-													<button type="button" class="btn btn-sm" onclick={handleExportJson}>
-														Save .truedraft.json Backup
+											<div class="free-proof-strip">
+												<span class="free-proof-label">Inspect scaled CAD output quality or back up locally before unlocking:</span>
+												<div class="free-proof-actions">
+													<button type="button" class="btn btn-sm" onclick={handleExportWatermarkedProofPdf}>
+														Download Free Proof PDF
 													</button>
+														<button type="button" class="btn btn-sm" onclick={handleExportJson}>
+															Save .truedraft.json Backup
+														</button>
+													</div>
 												</div>
-											</div>
 											{#if pdfExportedInSession}
 												{@render partnerRenderCallout()}
 											{/if}
@@ -1108,8 +1142,9 @@
 									{/if}
 
 									{#if modalPromo}
-										<div class="reassurance-strip" style="margin-bottom: 10px; border-color: var(--td-success);">
-											<strong>{modalPromo.headline} ({modalPromo.code})</strong> · Applied automatically at Stripe Checkout.
+										<div class="reassurance-strip promo-active-strip">
+											<span><strong>{modalPromo.headline} ({modalPromo.code})</strong> · Applied automatically at Stripe Checkout.</span>
+											<button type="button" class="promo-remove-btn" onclick={handleRemovePromo}>Remove</button>
 										</div>
 									{/if}
 
@@ -1178,46 +1213,89 @@
 							{@render partnerRenderCallout()}
 						{/if}
 
-				<!-- Collapsible License Key Input -->
-				<div class="key-section">
-					<button
-						type="button"
-						class="key-toggle"
-						onclick={() => {
-							showKeyEntry = !showKeyEntry;
-							keyError = null;
-						}}
-					>
-						<span>Already have a license key?</span>
-						<svg
-							width="14"
-							height="14"
-							viewBox="0 0 14 14"
-							fill="none"
-							class:rotated={showKeyEntry}
-						>
-							<path d="M3.5 5.25L7 8.75L10.5 5.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
-						</svg>
-					</button>
-
-					{#if showKeyEntry}
-						<form class="key-form" onsubmit={handleActivateKey}>
-							<input
-								type="text"
-								class="mono"
-								bind:value={keyInput}
-								placeholder="TD-PRO-XXXX-XXXX"
-								disabled={keyLoading}
-							/>
-							<button type="submit" class="btn btn-dark btn-sm" disabled={keyLoading || !keyInput.trim()}>
-								{keyLoading ? 'Verifying…' : 'Activate Key'}
+					<!-- Collapsible License Key & Partner Code Inputs -->
+					<div class="key-section">
+						<div class="key-toggles">
+							<button
+								type="button"
+								class="key-toggle"
+								onclick={() => {
+									showKeyEntry = !showKeyEntry;
+									if (showKeyEntry) showPromoEntry = false;
+									keyError = null;
+								}}
+							>
+								<span>Already have a license key?</span>
+								<svg
+									width="14"
+									height="14"
+									viewBox="0 0 14 14"
+									fill="none"
+									class:rotated={showKeyEntry}
+								>
+									<path d="M3.5 5.25L7 8.75L10.5 5.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
+								</svg>
 							</button>
-						</form>
-						{#if keyError}
-							<div class="key-error">{keyError}</div>
+
+							{#if showPricingSection}
+								<button
+									type="button"
+									class="key-toggle"
+									onclick={() => {
+										showPromoEntry = !showPromoEntry;
+										if (showPromoEntry) showKeyEntry = false;
+										promoError = null;
+									}}
+								>
+									<span>{modalPromo ? `Partner code: ${modalPromo.code}` : 'Have a partner code?'}</span>
+									<svg
+										width="14"
+										height="14"
+										viewBox="0 0 14 14"
+										fill="none"
+										class:rotated={showPromoEntry}
+									>
+										<path d="M3.5 5.25L7 8.75L10.5 5.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
+									</svg>
+								</button>
+							{/if}
+						</div>
+
+						{#if showKeyEntry}
+							<form class="key-form" onsubmit={handleActivateKey}>
+								<input
+									type="text"
+									class="mono"
+									bind:value={keyInput}
+									placeholder="TD-PRO-XXXX-XXXX"
+									disabled={keyLoading}
+								/>
+								<button type="submit" class="btn btn-dark btn-sm" disabled={keyLoading || !keyInput.trim()}>
+									{keyLoading ? 'Verifying…' : 'Activate Key'}
+								</button>
+							</form>
+							{#if keyError}
+								<div class="key-error">{keyError}</div>
+							{/if}
 						{/if}
-					{/if}
-				</div>
+
+						{#if showPromoEntry && showPricingSection}
+							<form class="key-form" onsubmit={handleApplyPromo}>
+								<input
+									type="text"
+									class="mono"
+									bind:value={promoInput}
+									placeholder="Partner code (e.g. GABLE20)"
+								/>
+								<button type="submit" class="btn btn-dark btn-sm" disabled={!promoInput.trim()}>
+									Apply Code
+								</button>
+							</form>
+							{#if promoError}
+								<div class="key-error">{promoError}</div>
+							{/if}
+						{/if}
+					</div>
 			</div>
 		</div>
 	</div>
@@ -1758,10 +1836,43 @@
 		background: var(--td-surface);
 	}
 
-	.key-section {
-		border-top: 1px solid var(--td-line);
-		padding-top: 12px;
-	}
+		.key-section {
+			border-top: 1px solid var(--td-line);
+			padding-top: 12px;
+		}
+
+		.key-toggles {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			flex-wrap: wrap;
+			gap: 10px 18px;
+		}
+
+		.promo-active-strip {
+			margin-bottom: 10px;
+			border-color: var(--td-success);
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+			flex-wrap: wrap;
+		}
+
+		.promo-remove-btn {
+			border: none;
+			background: transparent;
+			color: var(--td-ink-secondary);
+			font-size: 11.5px;
+			font-weight: 600;
+			text-decoration: underline;
+			cursor: pointer;
+			padding: 0;
+		}
+
+		.promo-remove-btn:hover {
+			color: var(--td-ink);
+		}
 
 	.key-toggle {
 		display: inline-flex;
