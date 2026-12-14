@@ -88,8 +88,8 @@ export async function createCheckoutSession(params: {
 		'line_items[0][price_data][product_data][name]': productName,
 		'line_items[0][price_data][product_data][description]': cfg.description,
 		'line_items[0][quantity]': '1',
-		'custom_text[submit][message]':
-			'One-time payment (no subscription). Instant unlock for clean Blueprint PDF, AutoCAD .DXF & 3D .OBJ exports · 14-day 100% money-back guarantee.',
+			'custom_text[submit][message]':
+				'One-time payment (no subscription). Instant unlock for clean Blueprint PDF, AutoCAD .DXF, 3D .OBJ & 3D-print .STL exports · 14-day 100% money-back guarantee.',
 		client_reference_id: params.orderId,
 		customer_creation: 'always',
 		'metadata[order_id]': params.orderId,

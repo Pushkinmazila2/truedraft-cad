@@ -807,59 +807,71 @@
 											</div>
 										{/if}
 
-								<div class="tier-grid">
-									{#each PRICING_TIERS as t}
-										{@const finalLabel = formatUsdCents(applyPromoCents(Math.round(t.priceUsd * 100), modalPromo))}
-										<div
-											class="tier-card"
-											class:featured={t.tier === 'pro'}
-											class:highlighted={highlightedTier === t.tier}
-										>
-										<div class="tier-top">
-											<div class="tier-name">{t.name}</div>
-											{#if t.badge}
-												<span class="tier-badge">{t.badge}</span>
-											{/if}
-										</div>
-
-										<div class="tier-price">
-											<span class="price-num mono">{finalLabel}</span>
-											{#if modalPromo}
-												<span class="price-compare mono">${t.priceUsd}</span>
-											{:else if t.compareAtUsd}
-												<span class="price-compare mono">${t.compareAtUsd}</span>
-											{/if}
-											<span class="price-once">one-time</span>
-										</div>
-
-										<ul class="tier-features">
-											{#each t.features as feat}
-												<li>
-													<svg width="12" height="12" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-														<path d="M2.5 6.8L5.2 9.4L10.5 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
-													</svg>
-													<span>{feat}</span>
-												</li>
-											{/each}
-										</ul>
-
-											<button
-												type="button"
-												class="btn tier-cta"
-												class:btn-primary={t.tier === 'pro'}
-												class:btn-dark={t.tier === 'single' || t.tier === 'studio'}
-												disabled={checkoutLoadingTier !== null}
-												onclick={() => startCheckout(t.tier, t.priceUsd)}
+									<div class="tier-grid">
+										{#each PRICING_TIERS as t}
+											{@const recommendedTier = store.isMultiLevel ? 'pro' : 'single'}
+											{@const finalLabel = formatUsdCents(applyPromoCents(Math.round(t.priceUsd * 100), modalPromo))}
+											{@const isRecommended = t.tier === recommendedTier}
+											{@const badgeLabel =
+												t.tier === 'single'
+													? store.isMultiLevel
+														? 'Active Floor'
+														: 'Best for 1 Plan'
+													: t.tier === 'pro'
+														? store.isMultiLevel
+															? 'Multi-Story'
+															: 'Unlimited Plans'
+														: t.badge}
+											<div
+												class="tier-card"
+												class:featured={isRecommended}
+												class:highlighted={highlightedTier === t.tier}
 											>
-													{#if checkoutLoadingTier === t.tier}
-														Redirecting to Checkout…
-													{:else}
-														{t.tier === 'single' ? `Unlock All Formats (${finalLabel})` : t.tier === 'pro' ? `Unlock Pro Lifetime (${finalLabel})` : `Unlock Studio (${finalLabel})`}
-													{/if}
-											</button>
-										</div>
-									{/each}
-								</div>
+											<div class="tier-top">
+												<div class="tier-name">{t.name}</div>
+												{#if badgeLabel}
+													<span class="tier-badge">{badgeLabel}</span>
+												{/if}
+											</div>
+
+											<div class="tier-price">
+												<span class="price-num mono">{finalLabel}</span>
+												{#if modalPromo}
+													<span class="price-compare mono">${t.priceUsd}</span>
+												{:else if t.compareAtUsd}
+													<span class="price-compare mono">${t.compareAtUsd}</span>
+												{/if}
+												<span class="price-once">one-time</span>
+											</div>
+
+											<ul class="tier-features">
+												{#each t.features as feat}
+													<li>
+														<svg width="12" height="12" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+															<path d="M2.5 6.8L5.2 9.4L10.5 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+														</svg>
+														<span>{feat}</span>
+													</li>
+												{/each}
+											</ul>
+
+												<button
+													type="button"
+													class="btn tier-cta"
+													class:btn-primary={isRecommended}
+													class:btn-dark={!isRecommended}
+													disabled={checkoutLoadingTier !== null}
+													onclick={() => startCheckout(t.tier, t.priceUsd)}
+												>
+														{#if checkoutLoadingTier === t.tier}
+															Redirecting to Checkout…
+														{:else}
+															{t.tier === 'single' ? `Unlock This Plan (${finalLabel})` : t.tier === 'pro' ? `Unlock Pro Lifetime (${finalLabel})` : `Unlock Studio (${finalLabel})`}
+														{/if}
+												</button>
+											</div>
+										{/each}
+									</div>
 
 										<div class="reassurance-strip">
 											<strong>14-Day 100% Money-Back Guarantee</strong> · Plan auto-saved in this tab · Keep editing &amp; re-exporting · Card, Apple Pay &amp; Google Pay via Stripe · Zero subscription.

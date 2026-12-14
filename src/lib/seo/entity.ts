@@ -86,5 +86,8 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 	'https://www.sitelike.org/similar/truedraftcad.com/',
 	'https://threejsresources.com/showcase/truedraft-cad',
 	'https://techloghub.com/products/truedraft-cad',
-	'https://trylaunch.ai/launch/truedraft-cad'
+	'https://trylaunch.ai/launch/truedraft-cad',
+	'https://reporanker.com/repos/truedraftcad/truedraft-cad',
+	'https://rankraw.io/product/truedraft-cad',
+	'https://toolsnocode.com/tools/truedraft-cad'
 ];
