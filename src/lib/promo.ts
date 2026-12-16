@@ -109,7 +109,9 @@ export function capturePromoFromUrl(search?: string): PromoOffer | null {
 		const saved = savePromoCode(raw);
 		if (saved) return saved;
 	}
-	const utmOffer = resolvePromoCodeForUtmSource(params.get('utm_source'));
+	const utmOffer =
+		resolvePromoCodeForUtmSource(params.get('utm_source')) ??
+		resolvePromoCodeForUtmSource(params.get('utm_campaign'));
 	if (utmOffer) {
 		const saved = savePromoCode(utmOffer.code);
 		if (saved) return saved;

@@ -4,6 +4,7 @@
 	import TemplatePreviewSvg from '#lib/components/TemplatePreviewSvg.svelte';
 	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 	import ParcelDraftCard from '#lib/components/ParcelDraftCard.svelte';
+	import GablePlanCard from '#lib/components/GablePlanCard.svelte';
 	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
 
 	type LayoutMode = 'studio' | '1br';
@@ -575,6 +576,7 @@
 		</section>
 
 		<ParcelDraftCard variant="garage" />
+		<GablePlanCard variant="garage-adu" />
 
 		<section class="section related-section">
 			<h2>Related Floor Plan Tools</h2>
