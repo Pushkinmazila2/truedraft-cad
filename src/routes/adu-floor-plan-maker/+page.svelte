@@ -2,6 +2,7 @@
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
+	import ParcelDraftCard from '#lib/components/ParcelDraftCard.svelte';
 
 	const templates = [
 		{
@@ -295,6 +296,8 @@
 				</div>
 			</div>
 		</section>
+
+		<ParcelDraftCard variant="adu" />
 
 		<section class="section">
 			<h2>Related CAD Workflows</h2>

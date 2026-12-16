@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { applyPromoCents, formatUsdCents, resolvePromoCode } from './promo.js';
+import {
+	applyPromoCents,
+	formatUsdCents,
+	resolvePromoCode,
+	resolvePromoCodeForUtmSource
+} from './promo.js';
 
 describe('partner promo codes', () => {
 	it('resolves valid codes case-insensitively before expiration', () => {
@@ -25,19 +30,39 @@ describe('partner promo codes', () => {
 		expect(applyPromoCents(2900, null)).toBe(2900);
 	});
 
-		it('resolves GABLE20 partner offer with 20% off all one-time tiers', () => {
-			const offer = resolvePromoCode(' gable20 ', new Date('2026-12-11T12:00:00Z'));
-			expect(offer).not.toBeNull();
-			expect(offer?.code).toBe('GABLE20');
-			expect(offer?.partner).toBe('GablePlan');
-			expect(offer?.percentOff).toBe(20);
-			expect(applyPromoCents(900, offer)).toBe(720);
-			expect(applyPromoCents(2900, offer)).toBe(2320);
-			expect(applyPromoCents(7900, offer)).toBe(6320);
-			expect(formatUsdCents(720)).toBe('$7.20');
-			expect(formatUsdCents(2320)).toBe('$23.20');
-			expect(resolvePromoCode('GABLE20', new Date('2027-01-01T00:00:01Z'))).toBeNull();
-		});
+			it('resolves GABLE20 partner offer with 20% off all one-time tiers', () => {
+				const offer = resolvePromoCode(' gable20 ', new Date('2026-12-11T12:00:00Z'));
+				expect(offer).not.toBeNull();
+				expect(offer?.code).toBe('GABLE20');
+				expect(offer?.partner).toBe('GablePlan');
+				expect(offer?.percentOff).toBe(20);
+				expect(applyPromoCents(900, offer)).toBe(720);
+				expect(applyPromoCents(2900, offer)).toBe(2320);
+				expect(applyPromoCents(7900, offer)).toBe(6320);
+				expect(formatUsdCents(720)).toBe('$7.20');
+				expect(formatUsdCents(2320)).toBe('$23.20');
+				expect(resolvePromoCode('GABLE20', new Date('2027-01-01T00:00:01Z'))).toBeNull();
+			});
+
+			it('resolves PARCEL20 partner offer and utm_source auto-mapping', () => {
+				const offer = resolvePromoCode(' parcel20 ', new Date('2026-12-16T12:00:00Z'));
+				expect(offer).not.toBeNull();
+				expect(offer?.code).toBe('PARCEL20');
+				expect(offer?.partner).toBe('ParcelDraft');
+				expect(offer?.percentOff).toBe(20);
+				expect(applyPromoCents(900, offer)).toBe(720);
+				expect(applyPromoCents(2900, offer)).toBe(2320);
+				expect(applyPromoCents(7900, offer)).toBe(6320);
+				expect(resolvePromoCode('PARCEL20', new Date('2027-01-01T00:00:01Z'))).toBeNull();
+
+				expect(
+					resolvePromoCodeForUtmSource('parceldraft', new Date('2026-12-16T12:00:00Z'))?.code
+				).toBe('PARCEL20');
+				expect(
+					resolvePromoCodeForUtmSource('GablePlan', new Date('2026-12-16T12:00:00Z'))?.code
+				).toBe('GABLE20');
+				expect(resolvePromoCodeForUtmSource('google', new Date('2026-12-16T12:00:00Z'))).toBeNull();
+			});
 
 		it('formats whole dollar and fractional cent USD amounts cleanly', () => {
 		expect(formatUsdCents(900)).toBe('$9');

@@ -2,6 +2,7 @@
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
+	import ParcelDraftCard from '#lib/components/ParcelDraftCard.svelte';
 
 	type SheetId = 'letter' | 'tabloid' | 'archd';
 
@@ -439,9 +440,11 @@
 						</div>
 					</div>
 				</div>
-			</section>
+				</section>
 
-			<!-- RELATED LINKS -->
+				<ParcelDraftCard variant="general" />
+
+				<!-- RELATED LINKS -->
 		<section class="section">
 			<h2>Related Drafting Workflows</h2>
 			<div class="related-row">

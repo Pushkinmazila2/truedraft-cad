@@ -25,14 +25,15 @@
 		trackBeginCheckout,
 		trackEvent
 	} from '#lib/analytics.js';
-		import {
-			applyPromoCents,
-			clearStoredPromoCode,
-			formatUsdCents,
-			readStoredPromoOffer,
-			savePromoCode,
-			type PromoOffer
-		} from '#lib/promo.js';
+			import {
+				applyPromoCents,
+				capturePromoFromUrl,
+				clearStoredPromoCode,
+				formatUsdCents,
+				readStoredPromoOffer,
+				savePromoCode,
+				type PromoOffer
+			} from '#lib/promo.js';
 		import type { StudioStore } from './store.svelte.js';
 
 		interface Props {
@@ -80,8 +81,10 @@
 			let keyError = $state<string | null>(null);
 			let pdfExportedInSession = $state(false);
 
-			const GABLEPLAN_PARTNER_URL =
-				'https://www.gableplan.com/blueprint-to-3d?utm_source=partner&utm_campaign=truedraft';
+				const GABLEPLAN_PARTNER_URL =
+					'https://www.gableplan.com/blueprint-to-3d?utm_source=partner&utm_campaign=truedraft';
+				const PARCELDRAFT_PARTNER_URL =
+					'https://www.parceldraft.com/?utm_source=partner&utm_campaign=truedraftcad';
 
 		let multiFloorUnlocked = $derived(store.isMultiFloorExportUnlocked());
 		let useAllLevels = $derived(exportScope === 'all' && store.isMultiLevel);
@@ -116,10 +119,10 @@
 
 	let prevOpen = false;
 			$effect(() => {
-					if (open && !prevOpen) {
-						pdfExportedInSession = false;
-						modalPromo = readStoredPromoOffer();
-						promoError = null;
+						if (open && !prevOpen) {
+							pdfExportedInSession = false;
+							modalPromo = capturePromoFromUrl();
+							promoError = null;
 						exportScope = store.isMultiLevel && store.isMultiFloorExportUnlocked() ? 'all' : 'active';
 					trackEvent('export_click', { tier: store.license.tier, meta: { planId: store.plan.id } });
 					if (!store.license.licensed || store.license.tier === 'free') {
@@ -702,37 +705,73 @@
 			</div>
 		{/snippet}
 
-		{#snippet partnerRenderCallout()}
-			<div class="partner-next-step">
-				<img
-					src="/gableplan-craftsman-cutaway.webp"
-					alt="Furnished 3D cutaway rendered by GablePlan from a TrueDraft CAD Sheet A1.1 PDF"
-					class="partner-next-thumb"
-					width="108"
-					height="81"
-					loading="lazy"
-				/>
-				<div class="partner-next-copy">
-					<div class="partner-next-title">Next step: Photorealistic 3D renders from your PDF</div>
-					<p class="partner-next-desc">
-						Need furnished 3D cutaways or 24mm eye-level interior views from your 2D blueprint PDF?
-						Our partner GablePlan renders styled interiors in the browser (2 free previews, no signup;
-						enter code <strong>TRUEDRAFT</strong> at checkout for 10% off).
-					</p>
+			{#snippet partnerRenderCallout()}
+				<div class="partner-stack">
+					<div class="partner-next-step">
+						<img
+							src="/gableplan-craftsman-cutaway.webp"
+							alt="Furnished 3D cutaway rendered by GablePlan from a TrueDraft CAD Sheet A1.1 PDF"
+							class="partner-next-thumb"
+							width="108"
+							height="81"
+							loading="lazy"
+						/>
+						<div class="partner-next-copy">
+							<div class="partner-next-title">Next step: Photorealistic 3D renders from your PDF</div>
+							<p class="partner-next-desc">
+								Need furnished 3D cutaways or 24mm eye-level interior views from your 2D blueprint PDF?
+								Our partner GablePlan renders styled interiors in the browser (2 free previews, no signup;
+								enter code <strong>TRUEDRAFT</strong> at checkout for 10% off).
+							</p>
+						</div>
+						<div class="partner-next-actions">
+							<a
+								href={GABLEPLAN_PARTNER_URL}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="btn btn-sm partner-next-link"
+							>
+								Try GablePlan →
+							</a>
+							<span class="partner-disclosure">Partner link</span>
+						</div>
+					</div>
+
+					<div class="partner-next-step">
+						<div class="partner-next-thumb partner-parcel-thumb" aria-hidden="true">
+							<svg viewBox="0 0 96 68" width="96" height="68" fill="none">
+								<rect width="96" height="68" fill="#f7f9fc" />
+								<rect x="8" y="7" width="80" height="54" stroke="#0f172a" stroke-width="1.2" stroke-dasharray="6 2 1.5 2" />
+								<rect x="14" y="13" width="68" height="42" stroke="#1f5ea8" stroke-width="0.8" stroke-dasharray="3 2" opacity="0.7" />
+								<rect x="19" y="29" width="30" height="20" fill="#e5edf7" stroke="#0f172a" stroke-width="1" />
+								<rect x="55" y="17" width="22" height="17" fill="#dbeafe" stroke="#1f5ea8" stroke-width="1.2" />
+								<line x1="66" y1="7" x2="66" y2="17" stroke="#1f5ea8" stroke-width="0.8" />
+								<text x="56" y="49" font-family="ui-monospace, monospace" font-size="7" fill="#475569">SP-1.0</text>
+							</svg>
+						</div>
+						<div class="partner-next-copy">
+							<div class="partner-next-title">Need an exterior lot &amp; setback site plan (SP-1.0)?</div>
+							<p class="partner-next-desc">
+								Pair your interior floor plan with a non-certified scaled exterior site plan from aerial
+								and GIS data for building permits or HOA Design Review (ARC / ARB) via our partner
+								ParcelDraft (not a licensed land survey; live address preview; enter code
+								<strong>TRUEDRAFT10</strong> at checkout for 10% off — $26.10 self-serve PDF + DXF).
+							</p>
+						</div>
+						<div class="partner-next-actions">
+							<a
+								href={PARCELDRAFT_PARTNER_URL}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="btn btn-sm partner-next-link"
+							>
+								Try ParcelDraft →
+							</a>
+							<span class="partner-disclosure">Partner link</span>
+						</div>
+					</div>
 				</div>
-				<div class="partner-next-actions">
-					<a
-						href={GABLEPLAN_PARTNER_URL}
-						target="_blank"
-						rel="noopener noreferrer"
-						class="btn btn-sm partner-next-link"
-					>
-						Try GablePlan →
-					</a>
-					<span class="partner-disclosure">Partner link</span>
-				</div>
-			</div>
-		{/snippet}
+			{/snippet}
 
 {#if open}
 	<div class="modal-backdrop" role="presentation" onclick={onClose}>
@@ -1297,7 +1336,7 @@
 									type="text"
 									class="mono"
 									bind:value={promoInput}
-									placeholder="Partner code (e.g. GABLE20)"
+										placeholder="Partner code (e.g. PARCEL20 or GABLE20)"
 								/>
 								<button type="submit" class="btn btn-dark btn-sm" disabled={!promoInput.trim()}>
 									Apply Code
@@ -2220,17 +2259,33 @@
 					text-decoration: underline;
 				}
 
-					.partner-next-step {
-						margin-top: 12px;
-						padding: 12px 14px;
-						background: var(--td-bg);
-						border: 1px solid var(--td-line);
-						border-radius: var(--radius-md);
-						display: flex;
-						align-items: center;
-						justify-content: space-between;
-						gap: 14px;
-					}
+						.partner-stack {
+							margin-top: 12px;
+							display: flex;
+							flex-direction: column;
+							gap: 10px;
+						}
+
+						.partner-next-step {
+							padding: 12px 14px;
+							background: var(--td-bg);
+							border: 1px solid var(--td-line);
+							border-radius: var(--radius-md);
+							display: flex;
+							align-items: center;
+							justify-content: space-between;
+							gap: 14px;
+						}
+
+						.partner-parcel-thumb {
+							overflow: hidden;
+						}
+
+						.partner-parcel-thumb svg {
+							width: 96px;
+							height: auto;
+							display: block;
+						}
 
 					.partner-next-thumb {
 						width: 96px;

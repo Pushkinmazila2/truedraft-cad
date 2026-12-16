@@ -22,8 +22,31 @@ const PROMO_STORAGE_KEY = 'td_partner_promo_v1';
 			percentOff: 20,
 			expiresAt: '2026-12-31T23:59:59Z',
 			headline: 'GablePlan Partner Offer — 20% off any one-time license'
+		},
+		PARCEL20: {
+			code: 'PARCEL20',
+			partner: 'ParcelDraft',
+			percentOff: 20,
+			expiresAt: '2026-12-31T23:59:59Z',
+			headline: 'ParcelDraft Partner Offer — 20% off any one-time license'
 		}
 	};
+
+	const UTM_SOURCE_PROMO_MAP: Record<string, string> = {
+		fushly: 'FUSHLY30',
+		gableplan: 'GABLE20',
+		parceldraft: 'PARCEL20'
+	};
+
+export function resolvePromoCodeForUtmSource(
+	raw: unknown,
+	now: Date = new Date()
+): PromoOffer | null {
+	if (typeof raw !== 'string') return null;
+	const mapped = UTM_SOURCE_PROMO_MAP[raw.trim().toLowerCase()];
+	if (!mapped) return null;
+	return resolvePromoCode(mapped, now);
+}
 
 export function resolvePromoCode(raw: unknown, now: Date = new Date()): PromoOffer | null {
 	if (typeof raw !== 'string') return null;
@@ -84,6 +107,11 @@ export function capturePromoFromUrl(search?: string): PromoOffer | null {
 	const raw = params.get('code') ?? params.get('promo');
 	if (raw) {
 		const saved = savePromoCode(raw);
+		if (saved) return saved;
+	}
+	const utmOffer = resolvePromoCodeForUtmSource(params.get('utm_source'));
+	if (utmOffer) {
+		const saved = savePromoCode(utmOffer.code);
 		if (saved) return saved;
 	}
 	return readStoredPromoOffer();
