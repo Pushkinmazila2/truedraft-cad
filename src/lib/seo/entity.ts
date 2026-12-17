@@ -89,5 +89,12 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 	'https://trylaunch.ai/launch/truedraft-cad',
 	'https://reporanker.com/repos/truedraftcad/truedraft-cad',
 	'https://rankraw.io/product/truedraft-cad',
-	'https://toolsnocode.com/tools/truedraft-cad'
+	'https://toolsnocode.com/tools/truedraft-cad',
+	'https://vane.toolsaid.com/tool/truedraft-cad/',
+	'https://launchflick.com/p/truedraft-cad',
+	'https://openflarestack.com/apps/truedraft-cad/',
+	'https://www.contecify.com/listings/p-truedraft-cad-a4ea3b',
+	'https://openyard.cloud/p/truedraft-cad',
+	'https://makerhunt.io/project/truedraft-cad',
+	'https://context7.com/truedraftcad/truedraft-cad'
 ];

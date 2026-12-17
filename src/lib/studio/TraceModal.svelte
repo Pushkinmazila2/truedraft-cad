@@ -14,10 +14,11 @@
 			onTraced?: (info?: { wallCount: number; openingCount: number }) => void;
 		}
 
-		let { store, open, onClose, onTraced }: Props = $props();
+	let { store, open, onClose, onTraced }: Props = $props();
 		let modalPromo = $derived.by(() => (open ? readStoredPromoOffer() : null));
 		let singlePriceLabel = $derived(formatUsdCents(applyPromoCents(900, modalPromo)));
 		let proPriceLabel = $derived(formatUsdCents(applyPromoCents(2900, modalPromo)));
+		let preferProTraceCta = $derived(store.levels.length > 1 || store.license.licensed);
 
 	let dragActive = $state(false);
 	let fileInputEl = $state<HTMLInputElement | null>(null);
@@ -563,15 +564,16 @@
 					{#if !store.license.licensed && freeTraceUsed && !quotaExceeded}
 						<div class="free-used-banner">
 									<div class="free-used-copy">
-											<strong>Daily free AI traces used (2/2)</strong>: Unlock 25 AI traces + unlimited clean PDF, AutoCAD .DXF, 3D .OBJ &amp; 3D-Print .STL exports ({proPriceLabel} lifetime) or 5 traces ({singlePriceLabel} once). Manual scale underlay remains free below.
+											<strong>Daily free AI traces used (2/2)</strong>: Unlock 5 AI traces + clean PDF, AutoCAD .DXF, 3D .OBJ &amp; 3D-Print .STL exports for this plan ({singlePriceLabel} once) or unlimited projects &amp; 25 traces ({proPriceLabel} lifetime). Manual scale underlay remains free below.
 									</div>
 							<div class="quota-checkout-row">
-								<button
-									type="button"
-									class="btn btn-primary btn-sm"
-									disabled={checkoutBusyTier !== null}
-									onclick={() => startTraceCheckout('pro', 29)}
-								>
+								{#if preferProTraceCta}
+									<button
+										type="button"
+										class="btn btn-primary btn-sm"
+										disabled={checkoutBusyTier !== null}
+										onclick={() => startTraceCheckout('pro', 29)}
+									>
 										{checkoutBusyTier === 'pro' ? 'Redirecting…' : `Pro Lifetime · 25 Traces (${proPriceLabel})`}
 									</button>
 									<button
@@ -581,7 +583,25 @@
 										onclick={() => startTraceCheckout('single', 9)}
 									>
 										{checkoutBusyTier === 'single' ? 'Redirecting…' : `Single Project · 5 Traces (${singlePriceLabel})`}
-								</button>
+									</button>
+								{:else}
+									<button
+										type="button"
+										class="btn btn-primary btn-sm"
+										disabled={checkoutBusyTier !== null}
+										onclick={() => startTraceCheckout('single', 9)}
+									>
+										{checkoutBusyTier === 'single' ? 'Redirecting…' : `Single Project · 5 Traces (${singlePriceLabel})`}
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm"
+										disabled={checkoutBusyTier !== null}
+										onclick={() => startTraceCheckout('pro', 29)}
+									>
+										{checkoutBusyTier === 'pro' ? 'Redirecting…' : `Pro Lifetime · 25 Traces (${proPriceLabel})`}
+									</button>
+								{/if}
 							</div>
 						</div>
 					{/if}
@@ -727,22 +747,41 @@
 							<div>{errorMsg}</div>
 							{#if quotaExceeded}
 								<div class="quota-checkout-row">
+									{#if preferProTraceCta}
 										<button
 											type="button"
 											class="btn btn-primary btn-sm"
 											disabled={checkoutBusyTier !== null}
 											onclick={() => startTraceCheckout('pro', 29)}
 										>
-												{checkoutBusyTier === 'pro' ? 'Redirecting…' : `Pro Lifetime · Unlimited + 25 Traces (${proPriceLabel})`}
-											</button>
-											<button
-												type="button"
-												class="btn btn-sm"
-												disabled={checkoutBusyTier !== null}
-												onclick={() => startTraceCheckout('single', 9)}
-											>
-													{checkoutBusyTier === 'single' ? 'Redirecting…' : `Single Project · 5 Traces + PDF/DXF/STL (${singlePriceLabel})`}
+											{checkoutBusyTier === 'pro' ? 'Redirecting…' : `Pro Lifetime · Unlimited + 25 Traces (${proPriceLabel})`}
 										</button>
+										<button
+											type="button"
+											class="btn btn-sm"
+											disabled={checkoutBusyTier !== null}
+											onclick={() => startTraceCheckout('single', 9)}
+										>
+											{checkoutBusyTier === 'single' ? 'Redirecting…' : `Single Project · 5 Traces + PDF/DXF/STL (${singlePriceLabel})`}
+										</button>
+									{:else}
+										<button
+											type="button"
+											class="btn btn-primary btn-sm"
+											disabled={checkoutBusyTier !== null}
+											onclick={() => startTraceCheckout('single', 9)}
+										>
+											{checkoutBusyTier === 'single' ? 'Redirecting…' : `Single Project · 5 Traces + PDF/DXF/STL (${singlePriceLabel})`}
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm"
+											disabled={checkoutBusyTier !== null}
+											onclick={() => startTraceCheckout('pro', 29)}
+										>
+											{checkoutBusyTier === 'pro' ? 'Redirecting…' : `Pro Lifetime · Unlimited + 25 Traces (${proPriceLabel})`}
+										</button>
+									{/if}
 								</div>
 								<div class="quota-note">One-time payment via Stripe · 14-day money-back guarantee · Or use Place as Scale Underlay (free, unlimited).</div>
 							{/if}
