@@ -59,6 +59,9 @@ describe('partner promo codes', () => {
 					resolvePromoCodeForUtmSource('parceldraft', new Date('2026-12-16T12:00:00Z'))?.code
 				).toBe('PARCEL20');
 				expect(
+					resolvePromoCodeForUtmSource('barndodraft', new Date('2026-12-17T12:00:00Z'))?.code
+				).toBe('PARCEL20');
+				expect(
 					resolvePromoCodeForUtmSource('GablePlan', new Date('2026-12-16T12:00:00Z'))?.code
 				).toBe('GABLE20');
 				expect(resolvePromoCodeForUtmSource('google', new Date('2026-12-16T12:00:00Z'))).toBeNull();

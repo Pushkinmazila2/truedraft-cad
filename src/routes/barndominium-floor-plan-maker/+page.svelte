@@ -3,6 +3,7 @@
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import TemplatePreviewSvg from '#lib/components/TemplatePreviewSvg.svelte';
 	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
+	import ParcelDraftCard from '#lib/components/ParcelDraftCard.svelte';
 	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
 
 	const barndoTemplate =
@@ -676,9 +677,12 @@
 				>
 				<a href="/#pricing" class="btn">Compare Licenses</a>
 			</div>
-		</section>
+			</section>
 
-		<!-- FAQ -->
+			<!-- COMPANION BARNDODRAFT & PARCELDRAFT PARTNER CARD -->
+			<ParcelDraftCard variant="barndo" />
+
+			<!-- FAQ -->
 		<section class="section">
 			<h2>Barndominium Drafting FAQ</h2>
 			<div class="faq-list">

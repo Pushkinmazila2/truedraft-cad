@@ -1,5 +1,12 @@
 <script lang="ts">
-	export type ParcelDraftVariant = 'adu' | 'garage' | 'shed' | 'addition' | 'general';
+	export type ParcelDraftVariant =
+		| 'adu'
+		| 'garage'
+		| 'shed'
+		| 'addition'
+		| 'barndo'
+		| 'tinyhouse'
+		| 'general';
 
 	interface Props {
 		variant?: ParcelDraftVariant;
@@ -13,6 +20,8 @@
 		ctaLabel: string;
 		href: string;
 		structureLabel: string;
+		customOffer?: string;
+		customDisclaimer?: string;
 		secondaryHref?: string;
 		secondaryLabel?: string;
 	}
@@ -48,6 +57,26 @@
 			ctaLabel: 'Preview Your Addition Site Plan on ParcelDraft →',
 			href: 'https://www.parceldraft.com/projects/home-addition-site-plan?utm_source=partner&utm_campaign=truedraftcad',
 			structureLabel: 'ADDITION'
+		},
+		barndo: {
+			heading: 'Need a Barndominium Plan Pack + BOM or Exterior Lot Site Plan?',
+			lead: 'TrueDraft CAD drafts your custom shop-house interior layout, room dimensions, and 3D cutaway in the browser. For 56 customizable US imperial 2D CAD barndominium plan packs with ZIP-calibrated bills of materials (from $19–$89, plus a $129 24-Hr Custom Layout tier, non-PE-stamped), our partner BarndoDraft pairs directly with your project — and sister service ParcelDraft builds non-certified scaled exterior site plans from aerial and GIS data showing lot lines, driveway approach, and setbacks for building permits and HOA Design Review (ARC / ARB).',
+			ctaLabel: 'Explore BarndoDraft 2D Plan Packs →',
+			href: 'https://www.barndodraft.com/studio?utm_source=partner&utm_campaign=truedraftcad',
+			structureLabel: 'BARNDO',
+			customOffer:
+				'Enter code TRUEDRAFT10 at Stripe Checkout for 10% off across both BarndoDraft ($19–$89 barndominium plan packs & $129 24-Hr Custom Layout) and ParcelDraft ($26.10 reg. $29 Instant / $71.10 reg. $79 1-Hr Drafter-Polished scaled site plans).',
+			customDisclaimer:
+				'BarndoDraft plans are non-PE-stamped conceptual CAD packs; ParcelDraft delivers non-certified scaled site plans from aerial and GIS data (not a licensed land survey or stamped engineering drawing).',
+			secondaryHref: 'https://www.parceldraft.com/?utm_source=partner&utm_campaign=truedraftcad',
+			secondaryLabel: 'Need the exterior lot & setback site plan too? Preview on ParcelDraft →'
+		},
+		tinyhouse: {
+			heading: 'Need the Exterior Lot & Setback Site Plan (SP-1.0) for Your Tiny House or Cabin?',
+			lead: 'TrueDraft CAD drafts your compact interior floor plan, loft clearances, and fixture spacing. When placing a foundation-built tiny house or backyard cabin on a residential lot, our partner ParcelDraft builds non-certified scaled exterior site plans from aerial and GIS data showing property boundaries, driveway access, and setbacks for building permits and HOA Design Review (ARC / ARB).',
+			ctaLabel: 'Preview Your Site Plan on ParcelDraft →',
+			href: 'https://www.parceldraft.com/?utm_source=partner&utm_campaign=truedraftcad',
+			structureLabel: 'TINY CABIN'
 		},
 		general: {
 			heading: 'Need an Exterior Lot & Setback Site Plan (SP-1.0) Alongside Your Floor Plan?',
@@ -114,14 +143,19 @@
 		<div class="parcel-copy">
 			<h2>{cfg.heading}</h2>
 			<p>{cfg.lead}</p>
-			<p class="parcel-offer">
-				Enter code <strong>TRUEDRAFT10</strong> at Stripe Checkout for 10% off —
-				<strong>$26.10</strong> (reg. $29) for Instant Self-Serve 11&times;17 + 24&times;36 PDF + AutoCAD DXF,
-				or <strong>$71.10</strong> (reg. $79) for 1-Hour Drafter-Polished with 60-day revisions.
-				<span class="parcel-disclaimer">
-					Non-certified site plan from aerial and GIS data; not a licensed land survey or stamped engineering drawing.
-				</span>
-			</p>
+				<p class="parcel-offer">
+					{#if cfg.customOffer}
+						{cfg.customOffer}
+					{:else}
+						Enter code <strong>TRUEDRAFT10</strong> at Stripe Checkout for 10% off —
+						<strong>$26.10</strong> (reg. $29) for Instant Self-Serve 11&times;17 + 24&times;36 PDF + AutoCAD DXF,
+						or <strong>$71.10</strong> (reg. $79) for 1-Hour Drafter-Polished with 60-day revisions.
+					{/if}
+					<span class="parcel-disclaimer">
+						{cfg.customDisclaimer ??
+							'Non-certified site plan from aerial and GIS data; not a licensed land survey or stamped engineering drawing.'}
+					</span>
+				</p>
 			<div class="parcel-actions">
 				<a href={cfg.href} target="_blank" rel="noopener noreferrer" class="btn">
 					{cfg.ctaLabel}

@@ -28,14 +28,15 @@ const PROMO_STORAGE_KEY = 'td_partner_promo_v1';
 			partner: 'ParcelDraft',
 			percentOff: 20,
 			expiresAt: '2026-12-31T23:59:59Z',
-			headline: 'ParcelDraft Partner Offer — 20% off any one-time license'
+			headline: 'ParcelDraft & BarndoDraft Partner Offer — 20% off any one-time license'
 		}
 	};
 
 	const UTM_SOURCE_PROMO_MAP: Record<string, string> = {
 		fushly: 'FUSHLY30',
 		gableplan: 'GABLE20',
-		parceldraft: 'PARCEL20'
+		parceldraft: 'PARCEL20',
+		barndodraft: 'PARCEL20'
 	};
 
 export function resolvePromoCodeForUtmSource(
