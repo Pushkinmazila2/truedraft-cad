@@ -2,7 +2,6 @@
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
-	import ParcelDraftCard from '#lib/components/ParcelDraftCard.svelte';
 	import GablePlanCard from '#lib/components/GablePlanCard.svelte';
 
 	type AdditionTypeId = 'primary-suite' | 'family-bumpout' | 'kitchen-expansion' | 'second-story';
@@ -589,7 +588,6 @@
 			</div>
 		</section>
 
-		<ParcelDraftCard variant="addition" />
 		<GablePlanCard variant="addition" />
 
 		<section class="section">

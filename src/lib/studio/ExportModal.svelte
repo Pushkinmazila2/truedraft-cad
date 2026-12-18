@@ -81,10 +81,8 @@
 			let keyError = $state<string | null>(null);
 			let pdfExportedInSession = $state(false);
 
-				const GABLEPLAN_PARTNER_URL =
-					'https://www.gableplan.com/blueprint-to-3d?utm_source=partner&utm_campaign=truedraft';
-				const PARCELDRAFT_PARTNER_URL =
-					'https://www.parceldraft.com/?utm_source=partner&utm_campaign=truedraftcad';
+					const GABLEPLAN_PARTNER_URL =
+						'https://www.gableplan.com/blueprint-to-3d?utm_source=partner&utm_campaign=truedraft';
 
 		let multiFloorUnlocked = $derived(store.isMultiFloorExportUnlocked());
 		let useAllLevels = $derived(exportScope === 'all' && store.isMultiLevel);
@@ -733,45 +731,11 @@
 							>
 								Try GablePlan →
 							</a>
-							<span class="partner-disclosure">Partner link</span>
+								<span class="partner-disclosure">Partner link</span>
+							</div>
 						</div>
 					</div>
-
-					<div class="partner-next-step">
-						<div class="partner-next-thumb partner-parcel-thumb" aria-hidden="true">
-							<svg viewBox="0 0 96 68" width="96" height="68" fill="none">
-								<rect width="96" height="68" fill="#f7f9fc" />
-								<rect x="8" y="7" width="80" height="54" stroke="#0f172a" stroke-width="1.2" stroke-dasharray="6 2 1.5 2" />
-								<rect x="14" y="13" width="68" height="42" stroke="#1f5ea8" stroke-width="0.8" stroke-dasharray="3 2" opacity="0.7" />
-								<rect x="19" y="29" width="30" height="20" fill="#e5edf7" stroke="#0f172a" stroke-width="1" />
-								<rect x="55" y="17" width="22" height="17" fill="#dbeafe" stroke="#1f5ea8" stroke-width="1.2" />
-								<line x1="66" y1="7" x2="66" y2="17" stroke="#1f5ea8" stroke-width="0.8" />
-								<text x="56" y="49" font-family="ui-monospace, monospace" font-size="7" fill="#475569">SP-1.0</text>
-							</svg>
-						</div>
-						<div class="partner-next-copy">
-							<div class="partner-next-title">Need an exterior lot &amp; setback site plan (SP-1.0)?</div>
-							<p class="partner-next-desc">
-								Pair your interior floor plan with a non-certified scaled exterior site plan from aerial
-								and GIS data for building permits or HOA Design Review (ARC / ARB) via our partner
-								ParcelDraft (not a licensed land survey; live address preview; enter code
-								<strong>TRUEDRAFT10</strong> at checkout for 10% off — $26.10 self-serve PDF + DXF).
-							</p>
-						</div>
-						<div class="partner-next-actions">
-							<a
-								href={PARCELDRAFT_PARTNER_URL}
-								target="_blank"
-								rel="noopener noreferrer"
-								class="btn btn-sm partner-next-link"
-							>
-								Try ParcelDraft →
-							</a>
-							<span class="partner-disclosure">Partner link</span>
-						</div>
-					</div>
-				</div>
-			{/snippet}
+				{/snippet}
 
 {#if open}
 	<div class="modal-backdrop" role="presentation" onclick={onClose}>
@@ -2272,22 +2236,12 @@
 							border: 1px solid var(--td-line);
 							border-radius: var(--radius-md);
 							display: flex;
-							align-items: center;
-							justify-content: space-between;
-							gap: 14px;
-						}
+								align-items: center;
+								justify-content: space-between;
+								gap: 14px;
+							}
 
-						.partner-parcel-thumb {
-							overflow: hidden;
-						}
-
-						.partner-parcel-thumb svg {
-							width: 96px;
-							height: auto;
-							display: block;
-						}
-
-					.partner-next-thumb {
+						.partner-next-thumb {
 						width: 96px;
 						height: auto;
 						flex-shrink: 0;

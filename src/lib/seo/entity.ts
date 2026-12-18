@@ -96,5 +96,6 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 	'https://www.contecify.com/listings/p-truedraft-cad-a4ea3b',
 	'https://openyard.cloud/p/truedraft-cad',
 	'https://makerhunt.io/project/truedraft-cad',
-	'https://context7.com/truedraftcad/truedraft-cad'
+	'https://context7.com/truedraftcad/truedraft-cad',
+	'https://forge.lavx.hu/p/truedraft-cad'
 ];
