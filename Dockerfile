@@ -1,22 +1,23 @@
 # syntax=docker/dockerfile:1.7
 
 FROM node:22-slim AS builder
-
 WORKDIR /app
 
-ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
-    npm_config_strict_dep_builds=false
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile --config.strict-dep-builds=false
-RUN pnpm add -D @sveltejs/adapter-node --lockfile=false
+
+# Отключаем блокировку postinstall-скриптов (core-js) на всех этапах pnpm
+RUN pnpm install --frozen-lockfile --config.strict-dep-builds=false && \
+    pnpm add -D @sveltejs/adapter-node --lockfile=false --config.strict-dep-builds=false
 
 COPY . .
 
 ENV BUILD_TARGET=node
-RUN pnpm exec svelte-kit sync && pnpm exec vite build
-RUN pnpm prune --prod
+RUN pnpm exec svelte-kit sync && \
+    pnpm exec vite build && \
+    pnpm prune --prod --config.strict-dep-builds=false
 
 FROM node:22-slim AS runner
 WORKDIR /app
