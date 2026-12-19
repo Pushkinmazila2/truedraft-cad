@@ -23,6 +23,7 @@
 	} from '#lib/cad/geometry.js';
 	import { roomSnapTargets, snapRoomDelta, type RoomSnapKind } from '#lib/cad/roomMove.js';
 	import { itemsInRect, selectionSnapInfo, type MarqueeMode } from '#lib/cad/selectionOps.js';
+	import { t } from '#lib/i18n/index.svelte.js';
 	import type { Selection } from './store.svelte.js';
 	import type { StudioStore } from './store.svelte.js';
 
@@ -2801,7 +2802,7 @@
 			<input
 				bind:this={inlineInputEl}
 				bind:value={inlineTextVal}
-				placeholder="Callout note..."
+				placeholder={t('canvas2d.calloutPlaceholder')}
 				onblur={commitInlineText}
 				onkeydown={(e) => {
 					if (e.key === 'Escape') {
@@ -2826,7 +2827,7 @@
 			<input
 				bind:this={dimEditInputEl}
 				bind:value={dimEdit.value}
-				aria-label="Dimension length"
+				aria-label={t('canvas2d.dimLengthAria')}
 				spellcheck="false"
 				autocomplete="off"
 				onblur={() => (dimEdit = null)}
@@ -2840,9 +2841,9 @@
 					class="dim-lock-btn"
 					class:active={dimEditWall.lockedLength !== undefined}
 					title={dimEditWall.lockedLength !== undefined
-						? 'Unlock this length'
-						: 'Lock this length so dragging other elements cannot change it'}
-					aria-label="Toggle length lock"
+						? t('canvas2d.dimUnlockTitle')
+						: t('canvas2d.dimLockTitle')}
+					aria-label={t('canvas2d.dimLockAria')}
 					aria-pressed={dimEditWall.lockedLength !== undefined}
 					onmousedown={(e) => e.preventDefault()}
 					onclick={() => {
@@ -2860,13 +2861,13 @@
 	<!-- Wall type picker for the drawing tools -->
 	{#if (store.tool === 'wall' || store.tool === 'room') && (store.plan.wallTypes ?? []).length > 0}
 		<label class="draw-type">
-			<span>Wall type</span>
+			<span>{t('canvas2d.wallTypeLabel')}</span>
 			<select
 				value={store.activeWallType?.id}
 				onchange={(e) => store.setActiveWallType(e.currentTarget.value)}
 			>
-				{#each store.plan.wallTypes ?? [] as t (t.id)}
-					<option value={t.id}>{t.name} · {t.exterior ? 'Ext' : 'Int'} · {formatLength(t.thickness, store.plan.units)}</option>
+				{#each store.plan.wallTypes ?? [] as wt (wt.id)}
+					<option value={wt.id}>{wt.name} · {wt.exterior ? t('canvas2d.extShort') : t('canvas2d.intShort')} · {formatLength(wt.thickness, store.plan.units)}</option>
 				{/each}
 			</select>
 		</label>
@@ -2885,31 +2886,31 @@
 		{#if store.tool === 'wall' && wallStart}
 			<div class="hud-hint active">
 				{#if typedLengthBuf}
-					Length: <strong>{typedLengthBuf}</strong> · Press Enter to place
+					{t('canvas2d.hintTypedLen')} <strong>{typedLengthBuf}</strong>{t('canvas2d.hintPressEnter')}
 				{:else}
-					Type exact length + Enter · Right-click or Esc to stop
+					{t('canvas2d.hintWallDraw')}
 				{/if}
 			</div>
 		{:else if store.tool === 'calibrate'}
 			<div class="hud-hint active">
 				{calibrateP1
-					? 'Click second point on the same known wall'
-					: 'Click first point of a known wall dimension on underlay'}
+					? t('canvas2d.hintCalibrate2')
+					: t('canvas2d.hintCalibrate1')}
 			</div>
 		{:else if store.tool === 'fixture'}
-			<div class="hud-hint">Click to place · Press R to rotate 45°</div>
+			<div class="hud-hint">{t('canvas2d.hintFixture')}</div>
 			{:else if store.multiSelection.length > 0}
 				<div class="hud-hint active">
-					{store.multiSelection.length} selected · Drag a selected item to move them · Delete to remove · Shift-click or Shift-drag to add/remove
+					{t('canvas2d.hintMulti', { count: store.multiSelection.length })}
 				</div>
 			{:else if store.tool === 'select' && !store.selection}
-				<div class="hud-hint">Drag on empty space to select: → inside only · ← touching</div>
+				<div class="hud-hint">{t('canvas2d.hintSelectEmpty')}</div>
 			{:else if store.selection?.kind === 'wall'}
-				<div class="hud-hint">Double-click a corner to make it the fixed origin</div>
+				<div class="hud-hint">{t('canvas2d.hintSelectWall')}</div>
 			{:else if store.selection?.kind === 'room'}
-				<div class="hud-hint">Drag to move room · Hold Alt while dragging to unsnap it from shared walls · Delete removes it</div>
+				<div class="hud-hint">{t('canvas2d.hintSelectRoom')}</div>
 			{:else if store.selection?.kind === 'opening'}
-				<div class="hud-hint">Drag along wall to slide · Press Space to flip swing</div>
+				<div class="hud-hint">{t('canvas2d.hintSelectOpening')}</div>
 			{/if}
 		</div>
 	</div>

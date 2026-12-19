@@ -45,6 +45,19 @@
 	import TraceModal from '#lib/studio/TraceModal.svelte';
 	import QuickRoomModal from '#lib/studio/QuickRoomModal.svelte';
 	import DxfImportModal from '#lib/studio/DxfImportModal.svelte';
+	import LanguageSwitcher from '#lib/components/LanguageSwitcher.svelte';
+	import {
+		formatAreaLocalized,
+		t,
+		tFloorMaterial,
+		tLayerName,
+		tOpeningKind,
+		tSymbolCategory,
+		tSymbolName,
+		tTemplateCategory,
+		tTemplateName,
+		tWallMaterial
+	} from '#lib/i18n/index.svelte.js';
 
 	const store = studio;
 
@@ -418,27 +431,28 @@
 	let toolHint = $derived.by(() => {
 		switch (store.tool) {
 			case 'select':
-				return 'Click to select walls, openings, fixtures or rooms · Drag endpoints to resize · Del to remove';
+				return t('studio.hintSelect');
 			case 'wall':
-				return 'Click start & end points · Type exact length (e.g. 14\'6") + Enter · Esc to finish chain';
+				return t('studio.hintWall');
 			case 'room':
-				return 'Click and drag diagonally to draw a closed 4-wall room box';
+				return t('studio.hintRoom');
 			case 'door':
-				return `Click any wall to place ${openingLabel(store.activeOpeningKind)} · Pick door style in Library`;
+				return t('studio.hintDoor', { kind: tOpeningKind(store.activeOpeningKind) });
 			case 'window':
-				return `Click any wall to place ${openingLabel(store.activeOpeningKind)} · Pick window style in Library`;
+				return t('studio.hintWindow', { kind: tOpeningKind(store.activeOpeningKind) });
 			case 'fixture': {
 				const sym = getSymbolById(store.activeFixtureSymbolId);
-				return `Click canvas to place ${sym?.name ?? 'fixture'} · Press R to rotate 90°`;
+				const symName = sym ? tSymbolName(sym.id, sym.name) : 'fixture';
+				return t('studio.hintFixture', { name: symName });
 			}
 			case 'dimension':
-				return 'Click two reference points, then click offset distance to place a custom dimension line';
+				return t('studio.hintDimension');
 			case 'text':
-				return 'Click anywhere on the plan to add an architectural callout note';
+				return t('studio.hintText');
 			case 'calibrate':
-				return 'Click two endpoints of any known wall on your underlay image to calibrate real-world scale';
+				return t('studio.hintCalibrate');
 			case 'pan':
-				return 'Drag to pan canvas · Scroll wheel to zoom · Hold Space anytime to pan';
+				return t('studio.hintPan');
 		}
 	});
 
@@ -995,7 +1009,7 @@
 	<!-- Top Drafting Bar (44px) -->
 	<header class="topbar">
 		<div class="topbar-left">
-			<a href="/" class="brand-mark" title="Back to TrueDraft CAD Home">
+			<a href="/" class="brand-mark" title={t('studio.backHomeTitle')}>
 				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
 					<rect x="2.5" y="2.5" width="19" height="19" stroke="#111418" stroke-width="1.8" />
 					<path d="M2.5 14.5H13.5V21.5" stroke="#1D4ED8" stroke-width="1.8" />
@@ -1014,7 +1028,7 @@
 								aria-expanded={plansMenuOpen}
 								onclick={() => (plansMenuOpen = !plansMenuOpen)}
 							>
-								<span>Templates</span>
+								<span>{t('studio.templates')}</span>
 								<svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
 								<path d="M2.5 4.25L6 7.75L9.5 4.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
 							</svg>
@@ -1026,11 +1040,11 @@
 								role="presentation"
 								onclick={() => (plansMenuOpen = false)}
 							></div>
-							<div class="plans-popover" role="menu" aria-label="New plan and templates">
-								<div class="plans-group-label">Start Your Own Plan</div>
+							<div class="plans-popover" role="menu" aria-label={t('studio.plansMenuAria')}>
+								<div class="plans-group-label">{t('studio.startOwnPlan')}</div>
 								<button type="button" class="plans-item strong" role="menuitem" onclick={startBlankPlan}>
-									<span>+ Blank Canvas</span>
-									<span class="plans-meta mono">Draw walls</span>
+									<span>{t('studio.blankCanvas')}</span>
+									<span class="plans-meta mono">{t('studio.blankCanvasMeta')}</span>
 								</button>
 								<button
 									type="button"
@@ -1041,8 +1055,8 @@
 										quickRoomModalOpen = true;
 									}}
 								>
-									<span>Quick Room Wizard</span>
-									<span class="plans-meta mono">Enter W × L</span>
+									<span>{t('studio.quickRoomWizard')}</span>
+									<span class="plans-meta mono">{t('studio.quickRoomMeta')}</span>
 								</button>
 								<button
 									type="button"
@@ -1053,7 +1067,7 @@
 										traceModalOpen = true;
 									}}
 								>
-									<span>Trace Sketch or Photo</span>
+									<span>{t('studio.traceSketchPhoto')}</span>
 									<span class="plans-meta mono">AI CAD</span>
 								</button>
 								<button
@@ -1065,12 +1079,12 @@
 										dxfImportModalOpen = true;
 									}}
 								>
-									<span>Import AutoCAD .DXF</span>
+									<span>{t('studio.importDxf')}</span>
 									<span class="plans-meta mono">R12–2018</span>
 								</button>
 
 								<div class="plans-sep"></div>
-								<div class="plans-group-label">Starter Templates</div>
+								<div class="plans-group-label">{t('studio.starterTemplates')}</div>
 								{#each STARTER_TEMPLATES as tpl}
 									<button
 										type="button"
@@ -1078,8 +1092,8 @@
 										role="menuitem"
 										onclick={() => switchTemplate(tpl.id)}
 									>
-										<span>{tpl.name}</span>
-										<span class="plans-meta mono">{tpl.approxSqFt} sq ft</span>
+										<span>{tTemplateName(tpl.id, tpl.name)}</span>
+										<span class="plans-meta mono">{tpl.approxSqFt} {t('common.sqFtUnit')}</span>
 									</button>
 								{/each}
 							</div>
@@ -1089,14 +1103,14 @@
 					<input
 						type="text"
 						class="plan-name-input hide-xs"
-						aria-label="Project Name"
+						aria-label={t('studio.projectNameAria')}
 						value={store.plan.name}
-						onchange={(e) => store.setPlanSettings({ name: e.currentTarget.value.trim() || 'Untitled Floor Plan' })}
+						onchange={(e) => store.setPlanSettings({ name: e.currentTarget.value.trim() || t('studio.untitledPlan') })}
 					/>
 			</div>
 
 			<div class="topbar-center">
-				<div class="view-seg" role="tablist" aria-label="Viewport Mode">
+				<div class="view-seg" role="tablist" aria-label={t('studio.viewportModeAria')}>
 					<button
 						type="button"
 						role="tab"
@@ -1104,8 +1118,8 @@
 						class:active={store.viewMode === '2d'}
 						onclick={() => setViewMode('2d')}
 					>
-						<span class="hide-xs">2D Plan</span>
-						<span class="show-xs">2D</span>
+						<span class="hide-xs">{t('studio.view2d')}</span>
+						<span class="show-xs">{t('studio.view2dShort')}</span>
 					</button>
 					<button
 						type="button"
@@ -1115,7 +1129,7 @@
 						class:active={store.viewMode === 'split'}
 						onclick={() => setViewMode('split')}
 					>
-						Split 2D+3D
+						{t('studio.viewSplit')}
 					</button>
 					<button
 						type="button"
@@ -1124,8 +1138,8 @@
 						class:active={store.viewMode === '3d'}
 						onclick={() => setViewMode('3d')}
 					>
-						<span class="hide-xs">3D View</span>
-						<span class="show-xs">3D</span>
+						<span class="hide-xs">{t('studio.view3d')}</span>
+						<span class="show-xs">{t('studio.view3dShort')}</span>
 					</button>
 					<button
 						type="button"
@@ -1134,27 +1148,28 @@
 						class:active={store.viewMode === 'blueprint'}
 						onclick={() => setViewMode('blueprint')}
 					>
-						<span class="hide-xs">Blueprint</span>
-						<span class="show-xs">Sheet</span>
+						<span class="hide-xs">{t('studio.viewBlueprint')}</span>
+						<span class="show-xs">{t('studio.viewBlueprintShort')}</span>
 					</button>
 				</div>
 			</div>
 
 		<div class="topbar-right">
-				<div class="unit-seg hide-xs" title="Measurement Units">
+				<LanguageSwitcher compact />
+				<div class="unit-seg hide-xs" title={t('studio.unitsTitle')}>
 				<button
 					type="button"
 					class:active={store.plan.units === 'imperial'}
 					onclick={() => store.setPlanSettings({ units: 'imperial' })}
 				>
-					ft-in
+					{t('common.feetInchesShort')}
 				</button>
 				<button
 					type="button"
 					class:active={store.plan.units === 'metric'}
 					onclick={() => store.setPlanSettings({ units: 'metric' })}
 				>
-					m
+					{t('common.metersShort')}
 				</button>
 			</div>
 
@@ -1162,7 +1177,7 @@
 				<button
 					type="button"
 					class="tb-icon-btn"
-					title="Undo (Ctrl+Z)"
+					title={t('studio.undoTitle')}
 					disabled={!store.canUndo}
 					onclick={() => store.undo()}
 				>
@@ -1174,7 +1189,7 @@
 				<button
 					type="button"
 					class="tb-icon-btn"
-					title="Redo (Ctrl+Shift+Z)"
+					title={t('studio.redoTitle')}
 					disabled={!store.canRedo}
 					onclick={() => store.redo()}
 				>
@@ -1186,7 +1201,7 @@
 				<button
 					type="button"
 					class="tb-icon-btn"
-					title="Fit Plan to View"
+					title={t('studio.fitTitle')}
 					onclick={() => canvas2dRef?.fitToPlan()}
 				>
 					<svg width="15" height="15" viewBox="0 0 16 16" fill="none">
@@ -1198,10 +1213,10 @@
 			<div class="divider hide-md"></div>
 
 			<button type="button" class="tb-btn hide-sm" onclick={() => (traceModalOpen = true)}>
-				Trace Sketch
+				{t('studio.traceSketchBtn')}
 			</button>
 			<button type="button" class="tb-btn hide-md" onclick={() => (quickRoomModalOpen = true)}>
-				Quick Room
+				{t('studio.quickRoomBtn')}
 			</button>
 			<button
 				type="button"
@@ -1209,7 +1224,7 @@
 				disabled={savingCloud}
 				onclick={handleSaveProject}
 			>
-				{savingCloud ? 'Saving…' : 'Save'}
+				{savingCloud ? t('common.saving') : t('common.save')}
 			</button>
 
 				<button
@@ -1217,14 +1232,14 @@
 					class="tb-btn tb-primary"
 					onclick={() => (exportModalOpen = true)}
 				>
-						<span class="hide-xs">{store.license.licensed ? 'Download Files' : 'Export PDF / DXF / 3D'}</span>
-						<span class="show-xs">Export</span>
+						<span class="hide-xs">{store.license.licensed ? t('studio.downloadFiles') : t('studio.exportBtn')}</span>
+						<span class="show-xs">{t('studio.exportShort')}</span>
 				</button>
 
 			<button
 				type="button"
 				class="tb-icon-btn mobile-inspector-btn"
-				title="Toggle Inspector"
+				title={t('studio.toggleInspectorTitle')}
 				onclick={() => (inspectorOpenMobile = !inspectorOpenMobile)}
 			>
 				<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -1236,13 +1251,13 @@
 	</header>
 
 		<!-- Slim Mobile Quick-Action Bar (<=640px only) -->
-		<div class="mobile-action-bar" aria-label="Quick Mobile Actions">
+		<div class="mobile-action-bar" aria-label={t('studio.mobileActionsAria')}>
 			<button
 				type="button"
 				class="mob-act-btn"
 				onclick={() => (plansMenuOpen = !plansMenuOpen)}
 			>
-				Templates
+				{t('studio.templates')}
 			</button>
 			<button
 				type="button"
@@ -1250,28 +1265,28 @@
 				disabled={!store.canUndo}
 				onclick={() => store.undo()}
 			>
-				Undo
+				{t('common.undo')}
 			</button>
 		<button
 			type="button"
 			class="mob-act-btn"
 			onclick={() => (traceModalOpen = true)}
 		>
-			Trace Sketch
+			{t('studio.traceSketchBtn')}
 		</button>
 		<button
 			type="button"
 			class="mob-act-btn"
 			onclick={() => (quickRoomModalOpen = true)}
 		>
-			Quick Room
+			{t('studio.quickRoomBtn')}
 		</button>
 		<button
 			type="button"
 			class="mob-act-btn"
 			onclick={() => canvas2dRef?.fitToPlan()}
 		>
-			Fit
+			{t('common.fit')}
 		</button>
 	</div>
 
@@ -1279,18 +1294,18 @@
 	{#if unlockedBanner}
 		<div class="unlock-success-banner">
 			<div class="unlock-banner-left">
-				<span class="unlock-tag">LICENSE UNLOCKED · {unlockedBanner.tier.toUpperCase()}</span>
-				<span class="unlock-msg">Your permanent license key:</span>
+				<span class="unlock-tag">{t('studio.licenseUnlockedTag', { tier: unlockedBanner.tier.toUpperCase() })}</span>
+				<span class="unlock-msg">{t('studio.yourPermKey')}</span>
 				<code class="unlock-key mono">{unlockedBanner.licenseKey}</code>
 				<button type="button" class="copy-key-btn" onclick={copyLicenseKey}>
-					{copiedKey ? 'Copied' : 'Copy Key'}
+					{copiedKey ? t('common.copied') : t('common.copyKey')}
 				</button>
-				<a href="/account" class="account-link">Manage in Account</a>
+				<a href="/account" class="account-link">{t('studio.manageAccount')}</a>
 			</div>
 			<button
 				type="button"
 				class="banner-close"
-				aria-label="Dismiss banner"
+				aria-label={t('studio.dismissBanner')}
 				onclick={() => (unlockedBanner = null)}
 			>
 				×
@@ -1301,19 +1316,19 @@
 	<!-- Main Workspace -->
 	<div class="workspace">
 		<!-- Left CAD Tool Rail (54px) -->
-		<aside class="tool-rail" aria-label="CAD Drafting Tools">
+		<aside class="tool-rail" aria-label={t('studio.toolsAria')}>
 			<div class="tool-list">
 				<button
 					type="button"
 					class="tool-btn"
 					class:active={store.tool === 'select'}
-					title="Select / Move (V)"
+					title={t('studio.toolSelectTitle')}
 					onclick={() => selectTool('select')}
 				>
 					<svg width="18" height="18" viewBox="0 0 18 18" fill="none">
 						<path d="M4 2.5L13.5 9.2L9.2 10.2L11.2 14.8L9.2 15.6L7.2 11L4 13.8V2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
 					</svg>
-					<span>Select</span>
+					<span>{t('studio.toolSelect')}</span>
 					<kbd class="mono">V</kbd>
 				</button>
 
@@ -1321,7 +1336,7 @@
 					type="button"
 					class="tool-btn"
 					class:active={store.tool === 'wall'}
-					title="Draw Wall (W)"
+					title={t('studio.toolWallTitle')}
 					onclick={() => selectTool('wall')}
 				>
 					<svg width="18" height="18" viewBox="0 0 18 18" fill="none">
@@ -1329,7 +1344,7 @@
 						<circle cx="3" cy="13.5" r="1.8" fill="currentColor" />
 						<circle cx="15" cy="4.5" r="1.8" fill="currentColor" />
 					</svg>
-					<span>Wall</span>
+					<span>{t('studio.toolWall')}</span>
 					<kbd class="mono">W</kbd>
 				</button>
 
@@ -1337,14 +1352,14 @@
 					type="button"
 					class="tool-btn"
 					class:active={store.tool === 'room'}
-					title="Draw Room Box (B)"
+					title={t('studio.toolRoomTitle')}
 					onclick={() => selectTool('room')}
 				>
 					<svg width="18" height="18" viewBox="0 0 18 18" fill="none">
 						<rect x="3" y="4" width="12" height="10" stroke="currentColor" stroke-width="1.8" />
 						<path d="M3 9H7" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.5" />
 					</svg>
-					<span>Room</span>
+					<span>{t('studio.toolRoom')}</span>
 					<kbd class="mono">B</kbd>
 				</button>
 
@@ -1352,7 +1367,7 @@
 					type="button"
 					class="tool-btn"
 					class:active={store.tool === 'door'}
-					title="Place Door (D)"
+					title={t('studio.toolDoorTitle')}
 					onclick={() => selectTool('door')}
 				>
 					<svg width="18" height="18" viewBox="0 0 18 18" fill="none">
@@ -1360,7 +1375,7 @@
 						<path d="M4.5 14H14.5" stroke="currentColor" stroke-width="1.3" />
 						<path d="M5.5 4C10.5 4 14 7.8 14 14" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.5" />
 					</svg>
-					<span>Door</span>
+					<span>{t('studio.toolDoor')}</span>
 					<kbd class="mono">D</kbd>
 				</button>
 
@@ -1368,14 +1383,14 @@
 					type="button"
 					class="tool-btn"
 					class:active={store.tool === 'window'}
-					title="Place Window (N)"
+					title={t('studio.toolWindowTitle')}
 					onclick={() => selectTool('window')}
 				>
 					<svg width="18" height="18" viewBox="0 0 18 18" fill="none">
 						<rect x="2.5" y="6" width="13" height="6" stroke="currentColor" stroke-width="1.5" />
 						<path d="M2.5 9H15.5M9 6V12" stroke="currentColor" stroke-width="1.3" />
 					</svg>
-					<span>Window</span>
+					<span>{t('studio.toolWindow')}</span>
 					<kbd class="mono">N</kbd>
 				</button>
 
@@ -1383,28 +1398,28 @@
 					type="button"
 					class="tool-btn"
 					class:active={store.tool === 'fixture'}
-					title="Architectural Fixtures & Furniture"
+					title={t('studio.toolFixtureTitle')}
 					onclick={() => selectTool('fixture')}
 				>
 					<svg width="18" height="18" viewBox="0 0 18 18" fill="none">
 						<rect x="3" y="4.5" width="12" height="9" rx="1" stroke="currentColor" stroke-width="1.4" />
 						<path d="M3 8.5H15M6 4.5V8.5M12 4.5V8.5" stroke="currentColor" stroke-width="1.2" />
 					</svg>
-					<span>Fixtures</span>
+					<span>{t('studio.toolFixture')}</span>
 				</button>
 
 				<button
 					type="button"
 					class="tool-btn"
 					class:active={store.tool === 'dimension'}
-					title="Custom Dimension Line (M)"
+					title={t('studio.toolDimTitle')}
 					onclick={() => selectTool('dimension')}
 				>
 					<svg width="18" height="18" viewBox="0 0 18 18" fill="none">
 						<path d="M3 12V6M15 12V6M3 9H15" stroke="currentColor" stroke-width="1.4" />
 						<path d="M5.2 7L3 9L5.2 11M12.8 7L15 9L12.8 11" stroke="currentColor" stroke-width="1.3" />
 					</svg>
-					<span>Dim</span>
+					<span>{t('studio.toolDim')}</span>
 					<kbd class="mono">M</kbd>
 				</button>
 
@@ -1412,13 +1427,13 @@
 					type="button"
 					class="tool-btn"
 					class:active={store.tool === 'text'}
-					title="Text Callout (T)"
+					title={t('studio.toolTextTitle')}
 					onclick={() => selectTool('text')}
 				>
 					<svg width="18" height="18" viewBox="0 0 18 18" fill="none">
 						<path d="M4 4.5H14M9 4.5V14M6.5 14H11.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
 					</svg>
-					<span>Text</span>
+					<span>{t('studio.toolText')}</span>
 					<kbd class="mono">T</kbd>
 				</button>
 
@@ -1426,27 +1441,27 @@
 					type="button"
 					class="tool-btn"
 					class:active={store.tool === 'calibrate'}
-					title="Calibrate Underlay Scale"
+					title={t('studio.toolScaleTitle')}
 					onclick={() => selectTool('calibrate')}
 				>
 					<svg width="18" height="18" viewBox="0 0 18 18" fill="none">
 						<rect x="2.5" y="6.5" width="13" height="5" stroke="currentColor" stroke-width="1.4" />
 						<path d="M5.5 6.5V9M8.5 6.5V10M11.5 6.5V9" stroke="currentColor" stroke-width="1.3" />
 					</svg>
-					<span>Scale</span>
+					<span>{t('studio.toolScale')}</span>
 				</button>
 
 				<button
 					type="button"
 					class="tool-btn"
 					class:active={store.tool === 'pan'}
-					title="Pan Canvas (H / Space)"
+					title={t('studio.toolPanTitle')}
 					onclick={() => selectTool('pan')}
 				>
 					<svg width="18" height="18" viewBox="0 0 18 18" fill="none">
 						<path d="M9 2.5V15.5M2.5 9H15.5M9 2.5L7 4.5M9 2.5L11 4.5M9 15.5L7 13.5M9 15.5L11 13.5M2.5 9L4.5 7M2.5 9L4.5 11M15.5 9L13.5 7M15.5 9L13.5 11" stroke="currentColor" stroke-width="1.3" stroke-linecap="square" />
 					</svg>
-					<span>Pan</span>
+					<span>{t('studio.toolPan')}</span>
 					<kbd class="mono">H</kbd>
 				</button>
 			</div>
@@ -1456,28 +1471,28 @@
 					type="button"
 					class="snap-pill"
 					class:active={store.snap.grid}
-					title="Snap to Grid"
+					title={t('studio.snapGridTitle')}
 					onclick={() => (store.snap.grid = !store.snap.grid)}
 				>
-					Grid
+					{t('studio.snapGrid')}
 				</button>
 				<button
 					type="button"
 					class="snap-pill"
 					class:active={store.snap.ortho}
-					title="Orthogonal 90° Lock"
+					title={t('studio.snapOrthoTitle')}
 					onclick={() => (store.snap.ortho = !store.snap.ortho)}
 				>
-					Ortho
+					{t('studio.snapOrtho')}
 				</button>
 				<button
 					type="button"
 					class="snap-pill"
 					class:active={store.snap.endpoint}
-					title="Snap to Wall Endpoints"
+					title={t('studio.snapEndpointTitle')}
 					onclick={() => (store.snap.endpoint = !store.snap.endpoint)}
 				>
-					Snap
+					{t('studio.snapEndpoint')}
 				</button>
 			</div>
 		</aside>
@@ -1485,8 +1500,8 @@
 		<!-- Center Viewport -->
 		<main class="center-stage">
 			<!-- Multi-Story Architectural Level Strip (34px) -->
-			<div class="level-strip" role="region" aria-label="Floor levels">
-				<div class="level-tabs" role="tablist" aria-label="Building stories">
+			<div class="level-strip" role="region" aria-label={t('studio.floorLevelsAria')}>
+				<div class="level-tabs" role="tablist" aria-label={t('studio.storiesAria')}>
 					{#each store.levels as lvl (lvl.id)}
 						{@const isActive = lvl.id === store.activeLevel.id}
 						{#if renamingLevelId === lvl.id}
@@ -1501,7 +1516,7 @@
 									bind:this={renameLevelInputEl}
 									type="text"
 									class="level-rename-input"
-									aria-label="Floor level name"
+									aria-label={t('studio.floorNameAria')}
 									maxlength="40"
 									bind:value={renameLevelDraft}
 									onblur={commitRenameLevel}
@@ -1542,19 +1557,19 @@
 						aria-expanded={addFloorMenuOpen}
 						onclick={() => (addFloorMenuOpen = !addFloorMenuOpen)}
 					>
-						+ Floor
+						{t('studio.addFloorBtn')}
 					</button>
 
 					{#if addFloorMenuOpen}
-						<div class="level-add-menu" role="menu" aria-label="Add floor level">
+						<div class="level-add-menu" role="menu" aria-label={t('studio.addFloorAria')}>
 							<button
 								type="button"
 								role="menuitem"
 								class="level-menu-item"
 								onclick={() => handleAddFloor({ position: 'above', copyExteriorWalls: true })}
 							>
-								<span>Add Floor Above</span>
-								<span class="level-menu-meta mono">Copy exterior walls</span>
+								<span>{t('studio.addFloorAbove')}</span>
+								<span class="level-menu-meta mono">{t('studio.copyExtWalls')}</span>
 							</button>
 							<button
 								type="button"
@@ -1562,8 +1577,8 @@
 								class="level-menu-item"
 								onclick={() => handleAddFloor({ position: 'above', copyExteriorWalls: false })}
 							>
-								<span>Add Blank Floor Above</span>
-								<span class="level-menu-meta mono">Empty</span>
+								<span>{t('studio.addBlankFloor')}</span>
+								<span class="level-menu-meta mono">{t('studio.empty')}</span>
 							</button>
 							<button
 								type="button"
@@ -1571,8 +1586,8 @@
 								class="level-menu-item"
 								onclick={() => handleAddFloor({ position: 'below', copyExteriorWalls: true })}
 							>
-								<span>Add Basement Below</span>
-								<span class="level-menu-meta mono">Copy exterior walls</span>
+								<span>{t('studio.addBasement')}</span>
+								<span class="level-menu-meta mono">{t('studio.copyExtWalls')}</span>
 							</button>
 						</div>
 					{/if}
@@ -1586,31 +1601,31 @@
 							class:active={store.showGhostBelow}
 							aria-pressed={store.showGhostBelow}
 							onclick={() => store.toggleGhostBelow()}
-							title={`Show dashed alignment reference of ${store.belowLevel.name}`}
+							title={t('studio.ghostBelowTitle', { name: store.belowLevel.name })}
 						>
-							Ghost Below
+							{t('studio.ghostBelow')}
 						</button>
 					{/if}
 
 					{#if store.isMultiLevel}
 						<span class="level-total-badge mono hide-xs">
-							{store.levels.length} Floors · {formatArea(store.totalBuildingAreaSqM, store.plan.units)} total
+							{t('studio.floorsTotalBadge', { count: store.levels.length, area: formatAreaLocalized(store.totalBuildingAreaSqM, store.plan.units) })}
 						</span>
 						<button
 							type="button"
 							class="level-action-btn"
 							onclick={startRenameActiveLevel}
-							title="Rename active floor"
+							title={t('studio.renameFloorTitle')}
 						>
-							Rename
+							{t('studio.rename')}
 						</button>
 						<button
 							type="button"
 							class="level-action-btn danger"
 							onclick={() => store.deleteLevel(store.activeLevel.id)}
-							title="Delete active floor"
+							title={t('studio.deleteFloorTitle')}
 						>
-							Delete
+							{t('common.delete')}
 						</button>
 					{/if}
 				</div>
@@ -1619,20 +1634,20 @@
 			{#if pendingCalibrate}
 				<form class="calibrate-bar" onsubmit={applyCalibration}>
 					<span class="cal-label">
-						Enter real length between your 2 points (e.g. 14'-6" or 4.5m):
+						{t('studio.calibratePrompt')}
 					</span>
 					<input
 						type="text"
 						class="mono cal-input"
 						bind:value={calibrateLengthInput}
 					/>
-					<button type="submit" class="btn btn-primary btn-sm">Apply Scale</button>
+					<button type="submit" class="btn btn-primary btn-sm">{t('studio.applyScale')}</button>
 					<button
 						type="button"
 						class="btn btn-sm"
 						onclick={() => (pendingCalibrate = null)}
 					>
-						Cancel
+						{t('common.cancel')}
 					</button>
 				</form>
 			{/if}
@@ -1640,7 +1655,7 @@
 				{#if dxfImportBannerOpen}
 					<div class="trace-ready-bar" role="status">
 						<span class="trace-ready-copy">
-							<strong>Ready to open an AutoCAD .DXF floor plan:</strong>
+							<strong>{t('studio.dxfReadyBanner')}</strong>
 						</span>
 						<div class="trace-ready-actions">
 							<button
@@ -1650,12 +1665,12 @@
 									dxfImportModalRef?.openFilePicker();
 								}}
 							>
-								Choose .DXF File
+								{t('studio.chooseDxfBtn')}
 							</button>
 							<button
 								type="button"
 								class="trace-ready-close"
-								aria-label="Dismiss"
+								aria-label={t('studio.dismiss')}
 								onclick={() => (dxfImportBannerOpen = false)}
 							>
 								×
@@ -1667,7 +1682,7 @@
 				{#if tracedReadyBanner}
 				<div class="trace-ready-bar" role="status">
 					<span class="trace-ready-copy">
-						<strong>AI Trace Ready:</strong> {tracedReadyBanner.wallCount} walls &amp; {tracedReadyBanner.openingCount} openings traced to CAD.
+						<strong>{t('studio.aiTraceReady')}</strong> {t('studio.aiTraceSummary', { walls: tracedReadyBanner.wallCount, openings: tracedReadyBanner.openingCount })}
 					</span>
 					<div class="trace-ready-actions">
 						<button
@@ -1678,7 +1693,7 @@
 									trackEvent('view_3d_toggle', { meta: { mode: '3d', source: 'trace_bar' } });
 								}}
 							>
-								{store.viewMode === 'split' ? 'Full 3D' : 'View 3D'}
+								{store.viewMode === 'split' ? t('studio.full3d') : t('studio.view3dBtn')}
 							</button>
 							<button
 								type="button"
@@ -1688,19 +1703,19 @@
 									trackEvent('view_blueprint_toggle', { meta: { source: 'trace_bar' } });
 								}}
 							>
-								Preview Blueprint
+								{t('studio.previewBlueprint')}
 							</button>
 							<button
 								type="button"
 								class="btn btn-primary btn-sm"
 								onclick={() => (exportModalOpen = true)}
 							>
-								{store.license.licensed ? 'Download PDF / DXF / STL' : 'Export PDF / DXF / STL'}
+								{store.license.licensed ? t('studio.downloadPdfDxfStl') : t('studio.exportPdfDxfStl')}
 							</button>
 						<button
 							type="button"
 							class="trace-ready-close"
-							aria-label="Dismiss"
+							aria-label={t('studio.dismiss')}
 							onclick={() => (tracedReadyBanner = null)}
 						>
 							×
@@ -1777,10 +1792,10 @@
 			<!-- Bottom Status Bar (28px) -->
 			<footer class="statusbar">
 				<div class="status-stats mono">
-					<span>Net Area: <strong>{formatArea(store.computed.takeoff.totalNetAreaSqM, store.plan.units)}</strong></span>
-					<span>Rooms: <strong>{store.computed.rooms.length}</strong></span>
-					<span>Walls: <strong>{store.plan.walls.length}</strong></span>
-					<span>Doors/Win: <strong>{store.computed.takeoff.doorCount}/{store.computed.takeoff.windowCount}</strong></span>
+					<span>{t('studio.netAreaLabel')} <strong>{formatAreaLocalized(store.computed.takeoff.totalNetAreaSqM, store.plan.units)}</strong></span>
+					<span>{t('studio.roomsLabel')} <strong>{store.computed.rooms.length}</strong></span>
+					<span>{t('studio.wallsLabel')} <strong>{store.plan.walls.length}</strong></span>
+					<span>{t('studio.doorsWinLabel')} <strong>{store.computed.takeoff.doorCount}/{store.computed.takeoff.windowCount}</strong></span>
 				</div>
 
 					<div class="status-hint hide-md">{toolHint}</div>
@@ -1792,13 +1807,13 @@
 								class="status-export-btn hide-sm"
 								onclick={() => (exportModalOpen = true)}
 							>
-									Export PDF / DXF / STL →
+									{t('studio.exportStatusBtn')}
 							</button>
 						{/if}
 						<div class="status-zoom">
-							<button type="button" onclick={() => canvas2dRef?.zoomBy(0.82)} title="Zoom Out">−</button>
-							<button type="button" onclick={() => canvas2dRef?.fitToPlan()} title="Fit Plan">Fit</button>
-							<button type="button" onclick={() => canvas2dRef?.zoomBy(1.22)} title="Zoom In">+</button>
+							<button type="button" onclick={() => canvas2dRef?.zoomBy(0.82)} title={t('studio.zoomOut')}>−</button>
+							<button type="button" onclick={() => canvas2dRef?.fitToPlan()} title={t('studio.fitPlan')}>{t('common.fit')}</button>
+							<button type="button" onclick={() => canvas2dRef?.zoomBy(1.22)} title={t('studio.zoomIn')}>+</button>
 						</div>
 					</div>
 				</footer>
@@ -1814,7 +1829,7 @@
 					class:active={inspectorTab === 'inspect'}
 					onclick={() => (inspectorTab = 'inspect')}
 				>
-					Inspect
+					{t('studio.tabInspect')}
 				</button>
 				<button
 					type="button"
@@ -1823,7 +1838,7 @@
 					class:active={inspectorTab === 'walls'}
 					onclick={() => (inspectorTab = 'walls')}
 				>
-					Walls
+					{t('studio.tabWalls')}
 				</button>
 				<button
 					type="button"
@@ -1832,7 +1847,7 @@
 					class:active={inspectorTab === 'library'}
 					onclick={() => (inspectorTab = 'library')}
 				>
-					Library
+					{t('studio.tabLibrary')}
 				</button>
 				<button
 					type="button"
@@ -1841,7 +1856,7 @@
 					class:active={inspectorTab === 'takeoff'}
 					onclick={() => (inspectorTab = 'takeoff')}
 				>
-					Takeoff
+					{t('studio.tabTakeoff')}
 				</button>
 				<button
 					type="button"
@@ -1850,7 +1865,7 @@
 					class:active={inspectorTab === 'layers'}
 					onclick={() => (inspectorTab = 'layers')}
 				>
-					Layers
+					{t('studio.tabLayers')}
 				</button>
 			</div>
 
@@ -1861,13 +1876,13 @@
 						{@const counts = multiSelectionCounts()}
 						<div class="insp-section">
 							<div class="insp-head">
-								<h3>Multiple Selection</h3>
-								<span class="mono id-chip">{store.multiSelection.length} items</span>
+								<h3>{t('inspect.multiSelection')}</h3>
+								<span class="mono id-chip">{t('inspect.itemsCount', { count: store.multiSelection.length })}</span>
 							</div>
 							<p class="insp-muted">{counts}</p>
 							{#if store.multiSelection.some((it) => it.kind === 'wall' || it.kind === 'room')}
 								<label class="insp-field">
-									<span>Wall Type</span>
+									<span>{t('inspect.wallType')}</span>
 									<select
 										value="__keep"
 										onchange={(e) => {
@@ -1881,31 +1896,30 @@
 											e.currentTarget.value = '__keep';
 										}}
 									>
-										<option value="__keep">Set wall type…</option>
-										{#each store.plan.wallTypes ?? [] as t (t.id)}
-											<option value={t.id}>{t.name}</option>
+										<option value="__keep">{t('inspect.setWallTypeOpt')}</option>
+										{#each store.plan.wallTypes ?? [] as wt (wt.id)}
+											<option value={wt.id}>{wt.name}</option>
 										{/each}
 									</select>
-									<small class="insp-muted">Applies to the selected walls and the walls of selected rooms.</small>
+									<small class="insp-muted">{t('inspect.multiWallTypeHelp')}</small>
 								</label>
 							{/if}
 							<p class="insp-muted">
-								Rooms are removed with their own walls and contents; walls shared with rooms you keep
-								stay.
+								{t('inspect.multiDeleteHelp')}
 							</p>
 							<button type="button" class="danger-btn" onclick={() => store.deleteSelection()}>
-								Delete {store.multiSelection.length} items
+								{t('inspect.deleteItems', { count: store.multiSelection.length })}
 							</button>
 						</div>
 					{:else if selectedWall}
 						<div class="insp-section">
 							<div class="insp-head">
-								<h3>Wall Properties</h3>
+								<h3>{t('inspect.wallProps')}</h3>
 								<span class="mono id-chip">{selectedWall.exterior ? 'A-WALL' : 'A-WALL-INTR'}</span>
 							</div>
 
 							<label class="insp-field">
-								<span>Exact Length</span>
+								<span>{t('inspect.exactLength')}</span>
 								<div class="inline-commit">
 									<input
 										type="text"
@@ -1914,127 +1928,128 @@
 										onblur={commitWallLength}
 										onkeydown={(e) => e.key === 'Enter' && commitWallLength()}
 									/>
-									<button type="button" class="mini-btn" onclick={commitWallLength}>Set</button>
+									<button type="button" class="mini-btn" onclick={commitWallLength}>{t('inspect.setBtn')}</button>
 								</div>
 							</label>
 
 							<label class="insp-field">
-								<span>Wall Type</span>
+								<span>{t('inspect.wallType')}</span>
 								<select
 									value={selectedWall.typeId ?? ''}
 									onchange={(e) =>
 										store.setWallType(selectedWall.id, e.currentTarget.value || null)}
 								>
-									{#each store.plan.wallTypes ?? [] as t (t.id)}
-										<option value={t.id}>{t.name}</option>
+									{#each store.plan.wallTypes ?? [] as wt (wt.id)}
+										<option value={wt.id}>{wt.name}</option>
 									{/each}
-									<option value="">Custom (this wall only)</option>
+									<option value="">{t('inspect.customWallOnly')}</option>
 								</select>
 							</label>
 
 							{#if pendingTypedEdit && pendingTypedEdit.wallId === selectedWall.id && selectedWallType}
 								{@const uses = wallTypeUsage(selectedWallType.id)}
-								<div class="typed-edit-box" role="group" aria-label="Where should this change go?">
-									<p class="typed-edit-title">Apply this change to…</p>
+								<div class="typed-edit-box" role="group" aria-label={t('inspect.typedEditAria')}>
+									<p class="typed-edit-title">{t('inspect.applyChangeTo')}</p>
 									<button type="button" class="typed-edit-opt" onclick={() => resolveTypedWallEdit('type')}>
-										<strong>Update type "{selectedWallType.name}"</strong>
-										<span>{uses} {uses === 1 ? 'wall' : 'walls'} on all floors</span>
+										<strong>{t('inspect.updateType', { name: selectedWallType.name })}</strong>
+										<span>{t('inspect.wallsAllFloors', { count: uses, unit: uses === 1 ? t('studio.wallCountSingular', { count: uses }) : t('studio.wallCountPlural', { count: uses }) })}</span>
 									</button>
 									<button type="button" class="typed-edit-opt" onclick={() => resolveTypedWallEdit('new')}>
-										<strong>Save as new type</strong>
-										<span>“{newTypeNameFor(pendingTypedEdit)}” · this wall only</span>
+										<strong>{t('inspect.saveAsNewType')}</strong>
+										<span>{t('inspect.thisWallOnly', { name: newTypeNameFor(pendingTypedEdit) })}</span>
 									</button>
 									<button type="button" class="typed-edit-opt" onclick={() => resolveTypedWallEdit('wall')}>
-										<strong>Only this wall</strong>
-										<span>Becomes a custom wall</span>
+										<strong>{t('inspect.onlyThisWall')}</strong>
+										<span>{t('inspect.becomesCustomWall')}</span>
 									</button>
-									<button type="button" class="link-btn" onclick={cancelTypedWallEdit}>Cancel (Esc)</button>
+									<button type="button" class="link-btn" onclick={cancelTypedWallEdit}>{t('inspect.cancelEsc')}</button>
 								</div>
 								{:else if selectedWallType}
 									<p class="insp-muted wall-type-note">
-										{selectedWallType.exterior ? 'Exterior' : 'Interior'} wall · follows type
-										“{selectedWallType.name}”. Editing thickness, height or material below lets you update
-										the type, save a new one, or change only this wall.
+										{t('inspect.wallFollowsType', {
+											kind: selectedWallType.exterior ? t('studio.exterior') : t('studio.interior'),
+											name: selectedWallType.name
+										})}
 										<button type="button" class="link-btn" onclick={() => editWallType(selectedWallType.id)}>
-											Edit type →
+											{t('inspect.editTypeLink')}
 										</button>
 									</p>
 								{:else}
 									<div class="insp-field">
-										<span>Classification</span>
+										<span>{t('studio.classification')}</span>
 										<div class="seg-2">
 											<button
 												type="button"
 												class:active={selectedWall.exterior}
 												onclick={() => store.updateWall(selectedWall.id, { exterior: true })}
 											>
-												Exterior
+												{t('studio.exterior')}
 											</button>
 											<button
 												type="button"
 												class:active={!selectedWall.exterior}
 												onclick={() => store.updateWall(selectedWall.id, { exterior: false })}
 											>
-												Interior
+												{t('studio.interior')}
 											</button>
 										</div>
 									</div>
 								{/if}
 
 							<div class="insp-field">
-								<span>Length Lock</span>
+								<span>{t('inspect.lengthLock')}</span>
 								<div class="seg-2">
 									<button
 										type="button"
 										class:active={selectedWall.lockedLength === undefined}
 										onclick={() => store.setWallLengthLock(selectedWall.id, false)}
 									>
-										Free
+										{t('inspect.free')}
 									</button>
 									<button
 										type="button"
 										class:active={selectedWall.lockedLength !== undefined}
-										title="Keep this length when other elements are dragged"
+										title={t('inspect.lockedTitle')}
 										onclick={() => store.setWallLengthLock(selectedWall.id, true)}
 									>
-										🔒 Locked
+										{t('inspect.locked')}
 									</button>
 								</div>
 							</div>
 
 							<div class="insp-field">
-								<span>Orientation Rule</span>
+								<span>{t('inspect.orientationRule')}</span>
 								<div class="seg-2">
 									<button
 										type="button"
 										class:active={selectedWall.constraint === 'horizontal'}
-										title="Keep this wall horizontal when other elements are edited"
+										title={t('inspect.horizontalTitle')}
 										onclick={() =>
 											store.setWallConstraint(
 												selectedWall.id,
 												selectedWall.constraint === 'horizontal' ? null : 'horizontal'
 											)}
 									>
-										↔ Horizontal
+										{t('inspect.horizontal')}
 									</button>
 									<button
 										type="button"
 										class:active={selectedWall.constraint === 'vertical'}
-										title="Keep this wall vertical when other elements are edited"
+										title={t('inspect.verticalTitle')}
 										onclick={() =>
 											store.setWallConstraint(
 												selectedWall.id,
 												selectedWall.constraint === 'vertical' ? null : 'vertical'
 											)}
 									>
-										↕ Vertical
+										{t('inspect.vertical')}
 									</button>
 								</div>
 							</div>
 
 							<div class="insp-row-2">
 								<label class="insp-field">
-									<span>Thickness</span>
+									<span>{t('studio.thickness')}</span>
 									<input
 										type="text"
 										class="mono"
@@ -2044,7 +2059,7 @@
 									/>
 								</label>
 								<label class="insp-field">
-									<span>Height</span>
+									<span>{t('studio.height')}</span>
 									<input
 										type="text"
 										class="mono"
@@ -2056,7 +2071,7 @@
 							</div>
 
 							<label class="insp-field">
-								<span>Material</span>
+								<span>{t('studio.material')}</span>
 								<select
 									value={selectedWall.material}
 									onchange={(e) => {
@@ -2066,7 +2081,7 @@
 									}}
 								>
 									{#each WALL_MATERIALS as m}
-										<option value={m.value}>{m.label}</option>
+										<option value={m.value}>{tWallMaterial(m.value)}</option>
 									{/each}
 								</select>
 							</label>
@@ -2076,18 +2091,18 @@
 								class="danger-btn"
 								onclick={() => store.deleteWall(selectedWall.id)}
 							>
-								Delete Wall
+								{t('inspect.deleteWall')}
 							</button>
 						</div>
 					{:else if selectedOpening}
 						<div class="insp-section">
 							<div class="insp-head">
-								<h3>{isDoorKind(selectedOpening.kind) ? 'Door' : 'Window'} Properties</h3>
+								<h3>{isDoorKind(selectedOpening.kind) ? t('inspect.doorProps') : t('inspect.windowProps')}</h3>
 								<span class="mono id-chip">{selectedOpening.tag || 'OP'}</span>
 							</div>
 
 							<label class="insp-field">
-								<span>Type</span>
+								<span>{t('inspect.typeLabel')}</span>
 								<select
 									value={selectedOpening.kind}
 									onchange={(e) =>
@@ -2096,14 +2111,14 @@
 										})}
 								>
 									{#each isDoorKind(selectedOpening.kind) ? DOOR_KINDS : WINDOW_KINDS as k}
-										<option value={k}>{openingLabel(k)}</option>
+										<option value={k}>{tOpeningKind(k)}</option>
 									{/each}
 								</select>
 							</label>
 
 							<div class="insp-row-2">
 								<label class="insp-field">
-									<span>Width</span>
+									<span>{t('inspect.width')}</span>
 									<input
 										type="text"
 										class="mono"
@@ -2113,7 +2128,7 @@
 									/>
 								</label>
 								<label class="insp-field">
-									<span>Height</span>
+									<span>{t('studio.height')}</span>
 									<input
 										type="text"
 										class="mono"
@@ -2127,7 +2142,7 @@
 							<div class="insp-row-2">
 								{#if isWindowKind(selectedOpening.kind)}
 									<label class="insp-field">
-										<span>Sill Height</span>
+										<span>{t('inspect.sillHeight')}</span>
 										<input
 											type="text"
 											class="mono"
@@ -2139,7 +2154,7 @@
 									</label>
 								{/if}
 								<label class="insp-field">
-									<span>Schedule Tag</span>
+									<span>{t('inspect.scheduleTag')}</span>
 									<input
 										type="text"
 										class="mono"
@@ -2156,7 +2171,7 @@
 									class="btn btn-sm full-w"
 									onclick={() => store.flipOpeningSwing(selectedOpening.id)}
 								>
-									Flip Door Swing / Hinge
+									{t('inspect.flipSwing')}
 								</button>
 							{/if}
 
@@ -2165,25 +2180,25 @@
 								class="danger-btn"
 								onclick={() => store.deleteOpening(selectedOpening.id)}
 							>
-								Delete {isDoorKind(selectedOpening.kind) ? 'Door' : 'Window'}
+								{isDoorKind(selectedOpening.kind) ? t('inspect.deleteDoor') : t('inspect.deleteWindow')}
 							</button>
 						</div>
 					{:else if selectedFixture}
 						{@const symInfo = getSymbolById(selectedFixture.symbolId)}
 						<div class="insp-section">
 							<div class="insp-head">
-								<h3>Fixture Properties</h3>
+								<h3>{t('inspect.fixtureProps')}</h3>
 								<span class="mono id-chip">A-FURN</span>
 							</div>
 
-							<div class="insp-sub">{symInfo?.name ?? selectedFixture.symbolId}</div>
+							<div class="insp-sub">{symInfo ? tSymbolName(symInfo.id, symInfo.name) : selectedFixture.symbolId}</div>
 
 							<label class="insp-field">
-								<span>Label</span>
+								<span>{t('inspect.label')}</span>
 								<input
 									type="text"
 									value={selectedFixture.label ?? ''}
-									placeholder={symInfo?.name ?? 'Optional label'}
+									placeholder={symInfo ? tSymbolName(symInfo.id, symInfo.name) : t('inspect.optionalLabelPh')}
 									onchange={(e) =>
 										store.updateFixture(selectedFixture.id, { label: e.currentTarget.value })}
 								/>
@@ -2191,7 +2206,7 @@
 
 							<div class="insp-row-3">
 								<label class="insp-field">
-									<span>Width</span>
+									<span>{t('inspect.width')}</span>
 									<input
 										type="text"
 										class="mono"
@@ -2201,7 +2216,7 @@
 									/>
 								</label>
 								<label class="insp-field">
-									<span>Depth</span>
+									<span>{t('inspect.depth')}</span>
 									<input
 										type="text"
 										class="mono"
@@ -2211,7 +2226,7 @@
 									/>
 								</label>
 								<label class="insp-field">
-									<span>Height</span>
+									<span>{t('studio.height')}</span>
 									<input
 										type="text"
 										class="mono"
@@ -2223,7 +2238,7 @@
 							</div>
 
 							<div class="insp-field">
-								<span>Rotation ({Math.round(selectedFixture.rotationDeg)}°)</span>
+								<span>{t('inspect.rotation', { deg: Math.round(selectedFixture.rotationDeg) })}</span>
 								<div class="rot-row">
 									<button
 										type="button"
@@ -2256,30 +2271,30 @@
 								class="danger-btn"
 								onclick={() => store.deleteFixture(selectedFixture.id)}
 							>
-								Delete Fixture
+								{t('inspect.deleteFixture')}
 							</button>
 						</div>
 					{:else if selectedRoom}
 						{@const roomType = roomWallTypeId(store.plan, selectedRoom.polygon)}
 						<div class="insp-section">
 							<div class="insp-head">
-								<h3>Room Properties</h3>
+								<h3>{t('inspect.roomProps')}</h3>
 								<span class="mono id-chip">A-AREA</span>
 							</div>
 
 							<div class="kv-grid">
 								<div>
-									<span class="kv-k">Net Area</span>
-									<strong class="mono">{formatArea(selectedRoom.areaSqM, store.plan.units)}</strong>
+									<span class="kv-k">{t('inspect.netArea')}</span>
+									<strong class="mono">{formatAreaLocalized(selectedRoom.areaSqM, store.plan.units)}</strong>
 								</div>
 								<div>
-									<span class="kv-k">Perimeter</span>
+									<span class="kv-k">{t('inspect.perimeter')}</span>
 									<strong class="mono">{formatLength(selectedRoom.perimeterM, store.plan.units)}</strong>
 								</div>
 							</div>
 
 							<label class="insp-field">
-								<span>Wall Type</span>
+								<span>{t('inspect.wallType')}</span>
 								<select
 									value={roomType === 'mixed' ? '__mixed' : (roomType ?? '')}
 									onchange={(e) => {
@@ -2289,20 +2304,20 @@
 									}}
 								>
 									{#if roomType === 'mixed'}
-										<option value="__mixed" disabled>Mixed</option>
+										<option value="__mixed" disabled>{t('inspect.mixed')}</option>
 									{/if}
-									{#each store.plan.wallTypes ?? [] as t (t.id)}
-										<option value={t.id}>{t.name}</option>
+									{#each store.plan.wallTypes ?? [] as wt (wt.id)}
+										<option value={wt.id}>{wt.name}</option>
 									{/each}
 									{#if roomType === null}
-										<option value="">Custom walls</option>
+										<option value="">{t('inspect.customWalls')}</option>
 									{/if}
 								</select>
-								<small class="insp-muted">Applies to this room's walls (shared walls change for both rooms).</small>
+								<small class="insp-muted">{t('inspect.roomWallTypeHelp')}</small>
 							</label>
 
 							<label class="insp-field">
-								<span>Room Name</span>
+								<span>{t('inspect.roomName')}</span>
 								<input
 									type="text"
 									value={selectedRoom.name}
@@ -2314,7 +2329,7 @@
 							</label>
 
 							<label class="insp-field">
-								<span>Floor Finish</span>
+								<span>{t('inspect.floorFinish')}</span>
 								<select
 									value={selectedRoom.floorMaterial}
 									onchange={(e) =>
@@ -2323,7 +2338,7 @@
 										})}
 								>
 									{#each FLOOR_MATERIALS as fm}
-										<option value={fm.value}>{fm.label}</option>
+										<option value={fm.value}>{tFloorMaterial(fm.value)}</option>
 									{/each}
 								</select>
 							</label>
@@ -2331,12 +2346,12 @@
 					{:else if selectedAnnotation}
 						<div class="insp-section">
 							<div class="insp-head">
-								<h3>Text Annotation</h3>
+								<h3>{t('inspect.textAnnotation')}</h3>
 								<span class="mono id-chip">A-ANNO</span>
 							</div>
 
 							<label class="insp-field">
-								<span>Callout Text</span>
+								<span>{t('inspect.calloutText')}</span>
 								<input
 									type="text"
 									value={selectedAnnotation.text}
@@ -2347,7 +2362,7 @@
 
 							<div class="insp-row-2">
 								<label class="insp-field">
-									<span>Font Scale</span>
+									<span>{t('inspect.fontScale')}</span>
 									<input
 										type="number"
 										step="0.1"
@@ -2362,7 +2377,7 @@
 									/>
 								</label>
 								<label class="insp-field">
-									<span>Rotation (°)</span>
+									<span>{t('inspect.rotationDeg')}</span>
 									<input
 										type="number"
 										class="mono"
@@ -2380,7 +2395,7 @@
 								class="danger-btn"
 								onclick={() => store.deleteAnnotation(selectedAnnotation.id)}
 							>
-								Delete Annotation
+								{t('inspect.deleteAnnotation')}
 							</button>
 						</div>
 					{:else if selectedDimension}
@@ -2390,17 +2405,17 @@
 						)}
 						<div class="insp-section">
 							<div class="insp-head">
-								<h3>Custom Dimension</h3>
+								<h3>{t('inspect.customDimension')}</h3>
 								<span class="mono id-chip">A-DIMS</span>
 							</div>
 
 							<div class="kv-grid">
 								<div>
-									<span class="kv-k">Measured</span>
+									<span class="kv-k">{t('inspect.measured')}</span>
 									<strong class="mono">{formatLength(dLen, store.plan.units)}</strong>
 								</div>
 								<div>
-									<span class="kv-k">Offset</span>
+									<span class="kv-k">{t('inspect.offset')}</span>
 									<strong class="mono">{formatLength(Math.abs(selectedDimension.offset), store.plan.units)}</strong>
 								</div>
 							</div>
@@ -2410,28 +2425,28 @@
 								class="danger-btn"
 								onclick={() => store.deleteDimension(selectedDimension.id)}
 							>
-								Delete Dimension
+								{t('inspect.deleteDimension')}
 							</button>
 						</div>
 						{:else}
 							<!-- Quick Start Strip for First-Time Visitors -->
 							<div class="insp-section quickstart-section">
 								<div class="insp-head">
-									<h3>Your Plan</h3>
-									<span class="mono id-chip">FREE DRAFT</span>
+									<h3>{t('inspect.yourPlan')}</h3>
+									<span class="mono id-chip">{t('inspect.freeDraft')}</span>
 								</div>
 									<div class="quickstart-grid">
 										<button type="button" class="qs-btn" onclick={startBlankPlan}>
-											Blank Canvas
+											{t('inspect.blankCanvas')}
 										</button>
 										<button type="button" class="qs-btn" onclick={() => (quickRoomModalOpen = true)}>
-											Quick Room
+											{t('inspect.quickRoom')}
 										</button>
 										<button type="button" class="qs-btn" onclick={() => (inspectorTab = 'library')}>
-											Add Furniture
+											{t('inspect.addFurniture')}
 										</button>
 										<button type="button" class="qs-btn" onclick={() => (traceModalOpen = true)}>
-											Trace Sketch
+											{t('inspect.traceSketch')}
 										</button>
 									</div>
 									<button
@@ -2439,19 +2454,19 @@
 										class="btn btn-primary btn-sm full-w qs-download-btn"
 										onclick={() => (exportModalOpen = true)}
 									>
-										{store.license.licensed ? 'Download Blueprint & CAD Files' : 'Export Clean PDF / DXF / STL (from $9)'}
+										{store.license.licensed ? t('inspect.downloadAllFiles') : t('studio.exportTakeoffBtn')}
 									</button>
 								</div>
 
 							<!-- Project Title Block & Underlay Controls -->
 							<div class="insp-section">
 							<div class="insp-head">
-								<h3>Title Block &amp; Sheet</h3>
+								<h3>{t('inspect.titleBlockSheet')}</h3>
 								<span class="mono id-chip">{store.plan.projectMeta.sheetNumber || 'A1.0'}</span>
 							</div>
 
 							<label class="insp-field">
-								<span>Project Address</span>
+								<span>{t('inspect.projectAddress')}</span>
 								<input
 									type="text"
 									value={store.plan.projectMeta.address}
@@ -2462,38 +2477,38 @@
 
 							<div class="insp-row-2">
 								<label class="insp-field">
-									<span>Client Name</span>
+									<span>{t('inspect.clientName')}</span>
 									<input
 										type="text"
 										value={store.plan.projectMeta.clientName}
-										placeholder="Client"
+										placeholder={t('inspect.clientPh')}
 										onchange={(e) => store.updatePlanMeta({ clientName: e.currentTarget.value })}
 									/>
 								</label>
 								<label class="insp-field">
-									<span>Drawn By</span>
+									<span>{t('inspect.drawnBy')}</span>
 									<input
 										type="text"
 										value={store.plan.projectMeta.drawnBy}
-										placeholder="Designer"
+										placeholder={t('inspect.designerPh')}
 										onchange={(e) => store.updatePlanMeta({ drawnBy: e.currentTarget.value })}
 									/>
 								</label>
 							</div>
 
 							<label class="insp-field">
-								<span>Firm / Studio</span>
+								<span>{t('inspect.firmStudio')}</span>
 								<input
 									type="text"
 									value={store.plan.projectMeta.firmName}
-									placeholder="Firm Name"
+									placeholder={t('inspect.firmPh')}
 									onchange={(e) => store.updatePlanMeta({ firmName: e.currentTarget.value })}
 								/>
 							</label>
 
 							<div class="insp-row-2">
 								<label class="insp-field">
-									<span>Scale</span>
+									<span>{t('inspect.scale')}</span>
 									<select
 										value={store.plan.scale}
 										onchange={(e) =>
@@ -2505,7 +2520,7 @@
 									</select>
 								</label>
 								<label class="insp-field">
-									<span>Sheet Size</span>
+									<span>{t('inspect.sheetSize')}</span>
 									<select
 										value={store.plan.sheetSize}
 										onchange={(e) =>
@@ -2519,7 +2534,7 @@
 							</div>
 
 							<label class="insp-field">
-								<span>North Arrow ({store.plan.projectMeta.northAngleDeg}°)</span>
+								<span>{t('inspect.northArrow', { deg: store.plan.projectMeta.northAngleDeg })}</span>
 								<input
 									type="range"
 									min="0"
@@ -2534,14 +2549,14 @@
 
 						<div class="insp-section">
 							<div class="insp-head">
-								<h3>Underlay Image</h3>
+								<h3>{t('inspect.underlayImage')}</h3>
 								<span class="mono id-chip">XREF</span>
 							</div>
 
 							{#if store.plan.underlay}
 								<div class="underlay-name mono">{store.plan.underlay.name}</div>
 								<label class="insp-field">
-									<span>Opacity ({Math.round(store.plan.underlay.opacity * 100)}%)</span>
+									<span>{t('inspect.opacity', { pct: Math.round(store.plan.underlay.opacity * 100) })}</span>
 									<input
 										type="range"
 										min="0.05"
@@ -2560,14 +2575,14 @@
 										onclick={() =>
 											store.updateUnderlay({ visible: !store.plan.underlay?.visible })}
 									>
-										{store.plan.underlay.visible ? 'Hide' : 'Show'}
+										{store.plan.underlay.visible ? t('inspect.hide') : t('inspect.show')}
 									</button>
 									<button
 										type="button"
 										class="btn btn-sm"
 										onclick={() => selectTool('calibrate')}
 									>
-										Calibrate Scale
+										{t('inspect.calibrateScale')}
 									</button>
 								</div>
 
@@ -2576,11 +2591,11 @@
 									class="danger-btn"
 									onclick={() => store.setUnderlay(null)}
 								>
-									Remove Underlay
+									{t('inspect.removeUnderlay')}
 								</button>
 							{:else}
 								<p class="insp-muted">
-									Import a sketch, blueprint photo, or listing floor plan to trace directly to scale.
+									{t('inspect.underlayHelp')}
 								</p>
 								<button
 									type="button"
@@ -2597,108 +2612,107 @@
 				{:else if inspectorTab === 'walls'}
 					<div class="insp-section">
 						<div class="insp-head">
-							<h3>Wall Types</h3>
-							<span class="mono id-chip">{(store.plan.wallTypes ?? []).length} types</span>
+							<h3>{t('studio.wallTypesTitle')}</h3>
+							<span class="mono id-chip">{t('studio.typesCount', { count: (store.plan.wallTypes ?? []).length })}</span>
 						</div>
 						<p class="insp-muted">
-							Changing a type updates every wall that uses it, on all floors. The type marked
-							<strong>Draw</strong> is used for new walls and rooms.
+							{t('studio.wallTypesHelp')}
 						</p>
 
-						{#each store.plan.wallTypes ?? [] as t (t.id)}
-							{@const uses = wallTypeUsage(t.id)}
-							<div class="wall-type-card" class:focused={focusedWallTypeId === t.id}>
+						{#each store.plan.wallTypes ?? [] as wt (wt.id)}
+							{@const uses = wallTypeUsage(wt.id)}
+							<div class="wall-type-card" class:focused={focusedWallTypeId === wt.id}>
 								<div class="wall-type-top">
 									<input
 										type="text"
 										class="wall-type-name"
-										aria-label="Wall type name"
-										value={t.name}
+										aria-label={t('studio.wallTypeNameAria')}
+										value={wt.name}
 										onchange={(e) => {
 											const name = e.currentTarget.value.trim();
-											if (name) store.updateWallType(t.id, { name });
-											else e.currentTarget.value = t.name;
+											if (name) store.updateWallType(wt.id, { name });
+											else e.currentTarget.value = wt.name;
 										}}
 									/>
-									<label class="wall-type-draw" title="Use this type for new walls">
+									<label class="wall-type-draw" title={t('studio.useForNewWalls')}>
 										<input
 											type="radio"
 											name="active-wall-type"
-											checked={store.activeWallType?.id === t.id}
-											onchange={() => store.setActiveWallType(t.id)}
+											checked={store.activeWallType?.id === wt.id}
+											onchange={() => store.setActiveWallType(wt.id)}
 										/>
-										Draw
+										{t('studio.drawLabel')}
 									</label>
 								</div>
 
 								<div class="seg-2">
 									<button
 										type="button"
-										class:active={t.exterior}
-										onclick={() => store.updateWallType(t.id, { exterior: true })}
+										class:active={wt.exterior}
+										onclick={() => store.updateWallType(wt.id, { exterior: true })}
 									>
-										Exterior
+										{t('studio.exterior')}
 									</button>
 									<button
 										type="button"
-										class:active={!t.exterior}
-										onclick={() => store.updateWallType(t.id, { exterior: false })}
+										class:active={!wt.exterior}
+										onclick={() => store.updateWallType(wt.id, { exterior: false })}
 									>
-										Interior
+										{t('studio.interior')}
 									</button>
 								</div>
 
 								<div class="insp-row-2">
 									<label class="insp-field">
-										<span>Thickness</span>
+										<span>{t('studio.thickness')}</span>
 										<input
 											type="text"
 											class="mono"
-											value={formatLength(t.thickness, store.plan.units)}
-											onblur={(e) => commitWallTypeLength(t, 'thickness', e.currentTarget, 0.03, 1.2)}
+											value={formatLength(wt.thickness, store.plan.units)}
+											onblur={(e) => commitWallTypeLength(wt, 'thickness', e.currentTarget, 0.03, 1.2)}
 											onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
 										/>
 									</label>
 									<label class="insp-field">
-										<span>Height</span>
+										<span>{t('studio.height')}</span>
 										<input
 											type="text"
 											class="mono"
-											placeholder="Per wall"
-											value={t.height === undefined ? '' : formatLength(t.height, store.plan.units)}
-											onblur={(e) => commitWallTypeLength(t, 'height', e.currentTarget, 0.3, 30)}
+											placeholder={t('studio.perWallPh')}
+											value={wt.height === undefined ? '' : formatLength(wt.height, store.plan.units)}
+											onblur={(e) => commitWallTypeLength(wt, 'height', e.currentTarget, 0.3, 30)}
 											onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
 										/>
 									</label>
 								</div>
 
 								<label class="insp-field">
-									<span>Material</span>
+									<span>{t('studio.material')}</span>
 									<select
-										value={t.material}
+										value={wt.material}
 										onchange={(e) =>
-											store.updateWallType(t.id, { material: e.currentTarget.value as WallMaterial })}
+											store.updateWallType(wt.id, { material: e.currentTarget.value as WallMaterial })}
 									>
 										{#each WALL_MATERIALS as m}
-											<option value={m.value}>{m.label}</option>
+											<option value={m.value}>{tWallMaterial(m.value)}</option>
 										{/each}
 									</select>
 								</label>
 
 								<div class="wall-type-foot">
-									<span class="insp-muted">{uses} {uses === 1 ? 'wall' : 'walls'}</span>
-									{#if selectedWall && selectedWall.typeId !== t.id}
-										<button type="button" class="link-btn" onclick={() => store.setWallType(selectedWall.id, t.id)}>
-											Apply to selected wall
+									<span class="insp-muted">{uses === 1 ? t('studio.wallCountSingular', { count: uses }) : t('studio.wallCountPlural', { count: uses })}</span>
+									{#if selectedWall && selectedWall.typeId !== wt.id}
+										<button type="button" class="link-btn" onclick={() => store.setWallType(selectedWall.id, wt.id)}>
+											{t('studio.applyToSelectedWall')}
 										</button>
 									{/if}
 									<button
 										type="button"
 										class="link-btn danger"
-										title="Walls of this type keep their look and become custom walls"
-										onclick={() => store.deleteWallType(t.id)}
+										title={t('studio.deleteWallTypeTitle')}
+										onclick={() => store.deleteWallType(wt.id)}
 									>
-										Delete
+										{t('common.delete')}
 									</button>
 								</div>
 							</div>
@@ -2712,58 +2726,58 @@
 									submitNewWallType();
 								}}
 							>
-								<strong class="new-type-title">New wall type</strong>
+								<strong class="new-type-title">{t('studio.newWallType')}</strong>
 								<label class="insp-field">
-									<span>Name</span>
-									<input type="text" bind:value={newTypeDraft.name} placeholder="e.g. Party wall 8&quot;" />
+									<span>{t('studio.nameLabel')}</span>
+									<input type="text" bind:value={newTypeDraft.name} placeholder={t('studio.newTypePh')} />
 								</label>
 								<div class="insp-field">
-									<span>Classification</span>
+									<span>{t('studio.classification')}</span>
 									<div class="seg-2">
 										<button
 											type="button"
 											class:active={newTypeDraft.exterior}
 											onclick={() => setNewTypeExterior(true)}
 										>
-											Exterior
+											{t('studio.exterior')}
 										</button>
 										<button
 											type="button"
 											class:active={!newTypeDraft.exterior}
 											onclick={() => setNewTypeExterior(false)}
 										>
-											Interior
+											{t('studio.interior')}
 										</button>
 									</div>
 								</div>
 								<div class="insp-row-2">
 									<label class="insp-field">
-										<span>Thickness</span>
+										<span>{t('studio.thickness')}</span>
 										<input type="text" class="mono" bind:value={newTypeDraft.thickness} />
 									</label>
 									<label class="insp-field">
-										<span>Material</span>
+										<span>{t('studio.material')}</span>
 										<select bind:value={newTypeDraft.material}>
 											{#each WALL_MATERIALS as m}
-												<option value={m.value}>{m.label}</option>
+												<option value={m.value}>{tWallMaterial(m.value)}</option>
 											{/each}
 										</select>
 									</label>
 								</div>
 								<div class="wall-type-foot">
-									<button type="submit" class="mini-btn">Create type</button>
-									<button type="button" class="link-btn" onclick={() => (newTypeDraft = null)}>Cancel</button>
+									<button type="submit" class="mini-btn">{t('studio.createType')}</button>
+									<button type="button" class="link-btn" onclick={() => (newTypeDraft = null)}>{t('common.cancel')}</button>
 								</div>
 							</form>
 						{:else}
-							<button type="button" class="mini-btn" onclick={startNewWallType}>+ New wall type</button>
+							<button type="button" class="mini-btn" onclick={startNewWallType}>{t('studio.addNewWallType')}</button>
 						{/if}
 					</div>
 				{:else if inspectorTab === 'library'}
 					{#if store.tool === 'door' || store.tool === 'window'}
 						<div class="insp-section">
 							<div class="insp-head">
-								<h3>{store.tool === 'door' ? 'Door Types' : 'Window Types'}</h3>
+								<h3>{store.tool === 'door' ? t('studio.doorTypes') : t('studio.windowTypes')}</h3>
 								<span class="mono id-chip">{store.tool === 'door' ? 'A-DOOR' : 'A-GLAZ'}</span>
 							</div>
 							<div class="opening-pills">
@@ -2774,7 +2788,7 @@
 										class:active={store.activeOpeningKind === kind}
 										onclick={() => (store.activeOpeningKind = kind)}
 									>
-										{openingLabel(kind)}
+										{tOpeningKind(kind)}
 									</button>
 								{/each}
 							</div>
@@ -2783,14 +2797,14 @@
 
 					<div class="insp-section">
 						<div class="insp-head">
-							<h3>Architectural Symbols</h3>
+							<h3>{t('studio.archSymbols')}</h3>
 							<span class="mono id-chip">{filteredSymbols.length}</span>
 						</div>
 
 						<input
 							type="search"
 							class="lib-search"
-							placeholder={`Search ${ARCHITECTURAL_SYMBOLS.length} fixtures & symbols…`}
+							placeholder={t('studio.searchSymbolsPh', { count: ARCHITECTURAL_SYMBOLS.length })}
 							bind:value={symbolSearch}
 						/>
 
@@ -2801,7 +2815,7 @@
 								class:active={activeCategory === 'All'}
 								onclick={() => (activeCategory = 'All')}
 							>
-								All
+								{t('common.all')}
 							</button>
 							{#each SYMBOL_CATEGORIES as cat}
 								<button
@@ -2810,7 +2824,7 @@
 									class:active={activeCategory === cat}
 									onclick={() => (activeCategory = cat)}
 								>
-									{cat}
+									{tSymbolCategory(cat)}
 								</button>
 							{/each}
 						</div>
@@ -2834,7 +2848,7 @@
 											{@html sym.svgPath}
 										</svg>
 									</div>
-									<div class="sym-name">{sym.name}</div>
+									<div class="sym-name">{tSymbolName(sym.id, sym.name)}</div>
 									<div class="sym-dim mono">
 										{formatLength(sym.defaultWidth, store.plan.units)} × {formatLength(sym.defaultDepth, store.plan.units)}
 									</div>
@@ -2849,21 +2863,21 @@
 					{@const isImp = store.plan.units === 'imperial'}
 					<div class="insp-section">
 						<div class="insp-head">
-							<h3>Room Area Schedule</h3>
-							<span class="mono id-chip">{store.computed.rooms.length} rooms</span>
+							<h3>{t('studio.roomAreaSchedule')}</h3>
+							<span class="mono id-chip">{t('studio.roomsCountChip', { count: store.computed.rooms.length })}</span>
 						</div>
 
 						{#if store.computed.rooms.length === 0}
 							<p class="insp-muted">
-								Close any wall loop to auto-detect room areas and perimeters in real time.
+								{t('studio.noRoomsHint')}
 							</p>
 						{:else}
 							<table class="takeoff-table">
 								<thead>
 									<tr>
-										<th>Room</th>
-										<th class="num">Area</th>
-										<th class="num">Perim.</th>
+										<th>{t('studio.colRoom')}</th>
+										<th class="num">{t('studio.colArea')}</th>
+										<th class="num">{t('studio.colPerim')}</th>
 									</tr>
 								</thead>
 								<tbody>
@@ -2874,15 +2888,15 @@
 											onclick={() => (store.selection = { kind: 'room', id: rm.centroidKey })}
 										>
 											<td>{rm.name}</td>
-											<td class="num mono">{formatArea(rm.areaSqM, store.plan.units)}</td>
+											<td class="num mono">{formatAreaLocalized(rm.areaSqM, store.plan.units)}</td>
 											<td class="num mono">{formatLength(rm.perimeterM, store.plan.units)}</td>
 										</tr>
 									{/each}
 								</tbody>
 								<tfoot>
 									<tr>
-										<td><strong>Total Net</strong></td>
-										<td class="num mono"><strong>{formatArea(tk.totalNetAreaSqM, store.plan.units)}</strong></td>
+										<td><strong>{t('studio.totalNet')}</strong></td>
+										<td class="num mono"><strong>{formatAreaLocalized(tk.totalNetAreaSqM, store.plan.units)}</strong></td>
 										<td></td>
 									</tr>
 								</tfoot>
@@ -2892,48 +2906,48 @@
 
 					<div class="insp-section">
 						<div class="insp-head">
-							<h3>Material Takeoff</h3>
+							<h3>{t('studio.materialTakeoff')}</h3>
 							<span class="mono id-chip">EST</span>
 						</div>
 
 						<div class="mat-list">
 							<div class="mat-row">
-								<span>Exterior Walls</span>
+								<span>{t('studio.extWalls')}</span>
 								<strong class="mono">
-									{isImp ? `${metersToFeet(tk.exteriorWallLengthM).toFixed(1)} LF` : `${tk.exteriorWallLengthM.toFixed(1)} m`}
+									{isImp ? `${metersToFeet(tk.exteriorWallLengthM).toFixed(1)} LF` : `${tk.exteriorWallLengthM.toFixed(1)} ${t('common.mUnit')}`}
 								</strong>
 							</div>
 							<div class="mat-row">
-								<span>Interior Walls</span>
+								<span>{t('studio.intWalls')}</span>
 								<strong class="mono">
-									{isImp ? `${metersToFeet(tk.interiorWallLengthM).toFixed(1)} LF` : `${tk.interiorWallLengthM.toFixed(1)} m`}
+									{isImp ? `${metersToFeet(tk.interiorWallLengthM).toFixed(1)} LF` : `${tk.interiorWallLengthM.toFixed(1)} ${t('common.mUnit')}`}
 								</strong>
 							</div>
 							<div class="mat-row">
-								<span>4×8 Drywall Sheets</span>
-								<strong class="mono">{tk.drywallSheets4x8} sheets</strong>
+								<span>{t('studio.drywallSheets')}</span>
+								<strong class="mono">{t('studio.sheetsCount', { count: tk.drywallSheets4x8 })}</strong>
 							</div>
 							<div class="mat-row">
-								<span>2-Coat Interior Paint</span>
-								<strong class="mono">{tk.paintGallonsTwoCoats} gal</strong>
+								<span>{t('studio.interiorPaint')}</span>
+								<strong class="mono">{t('studio.galCount', { count: tk.paintGallonsTwoCoats })}</strong>
 							</div>
 							<div class="mat-row">
-								<span>Baseboard Trim</span>
+								<span>{t('studio.baseboardTrim')}</span>
 								<strong class="mono">
-									{isImp ? `${metersToFeet(tk.baseboardLengthM).toFixed(1)} LF` : `${tk.baseboardLengthM.toFixed(1)} m`}
+									{isImp ? `${metersToFeet(tk.baseboardLengthM).toFixed(1)} LF` : `${tk.baseboardLengthM.toFixed(1)} ${t('common.mUnit')}`}
 								</strong>
 							</div>
 							<div class="mat-row">
-								<span>Flooring (+10% waste)</span>
+								<span>{t('studio.flooringWaste')}</span>
 								<strong class="mono">
 									{isImp
-										? `${Math.round(sqMetersToSqFeet(tk.flooringSqMWithWaste)).toLocaleString()} sq ft`
-										: `${tk.flooringSqMWithWaste.toFixed(1)} m²`}
+										? `${Math.round(sqMetersToSqFeet(tk.flooringSqMWithWaste)).toLocaleString()} ${t('common.sqFtUnit')}`
+										: `${tk.flooringSqMWithWaste.toFixed(1)} ${t('common.sqMUnit')}`}
 								</strong>
 							</div>
 							<div class="mat-row">
-								<span>Doors / Windows</span>
-								<strong class="mono">{tk.doorCount} doors · {tk.windowCount} windows</strong>
+								<span>{t('studio.doorsWindows')}</span>
+								<strong class="mono">{t('studio.doorsWindowsCount', { doors: tk.doorCount, windows: tk.windowCount })}</strong>
 							</div>
 						</div>
 
@@ -2942,7 +2956,7 @@
 								class="btn btn-primary btn-sm full-w"
 								onclick={() => (exportModalOpen = true)}
 							>
-								{store.license.licensed ? 'Download Blueprint & Takeoff' : 'Export Clean PDF / DXF / STL (from $9)'}
+								{store.license.licensed ? t('studio.downloadTakeoffBtn') : t('studio.exportTakeoffBtn')}
 							</button>
 					</div>
 
@@ -2950,7 +2964,7 @@
 				{:else}
 					<div class="insp-section">
 						<div class="insp-head">
-							<h3>CAD Layers</h3>
+							<h3>{t('studio.cadLayers')}</h3>
 							<span class="mono id-chip">8</span>
 						</div>
 
@@ -2962,7 +2976,7 @@
 										checked={store.plan.layers[lyr.id]}
 										onchange={() => store.toggleLayer(lyr.id)}
 									/>
-									<span class="layer-name">{lyr.label}</span>
+									<span class="layer-name">{tLayerName(lyr.id, lyr.label)}</span>
 									<span class="layer-code mono">{lyr.code}</span>
 								</label>
 							{/each}
@@ -2971,7 +2985,7 @@
 
 					<div class="insp-section">
 						<div class="insp-head">
-							<h3>Starter Templates</h3>
+							<h3>{t('studio.starterTemplates')}</h3>
 						</div>
 
 						<div class="tpl-list">
@@ -2984,8 +2998,8 @@
 									canvas2dRef?.fitToPlan();
 								}}
 							>
-								<span class="tpl-name">Blank Floor Plan</span>
-								<span class="tpl-meta mono">Start fresh</span>
+								<span class="tpl-name">{t('studio.blankFloorPlan')}</span>
+								<span class="tpl-meta mono">{t('studio.startFresh')}</span>
 							</button>
 							{#each STARTER_TEMPLATES as tpl}
 								<button
@@ -2997,8 +3011,8 @@
 										canvas2dRef?.fitToPlan();
 									}}
 								>
-									<span class="tpl-name">{tpl.name}</span>
-									<span class="tpl-meta mono">{tpl.category} · ~{tpl.approxSqFt} sf</span>
+									<span class="tpl-name">{tTemplateName(tpl.id, tpl.name)}</span>
+									<span class="tpl-meta mono">{tTemplateCategory(tpl.category)} · ~{tpl.approxSqFt} sf</span>
 								</button>
 							{/each}
 						</div>
@@ -3006,7 +3020,7 @@
 
 					<div class="insp-section">
 						<div class="insp-head">
-							<h3>Project File &amp; Account</h3>
+							<h3>{t('studio.projectFileAccount')}</h3>
 						</div>
 
 						<input

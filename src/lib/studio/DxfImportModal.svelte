@@ -6,6 +6,7 @@
 		type DxfUnitOverride
 	} from '#lib/cad/dxfImport.js';
 	import { METERS_PER_FOOT } from '#lib/cad/types.js';
+	import { t } from '#lib/i18n/index.svelte.js';
 	import type { StudioStore } from './store.svelte.js';
 
 	interface Props {
@@ -89,7 +90,7 @@
 		errorMsg = null;
 		preview = null;
 		try {
-			const cleanName = name.replace(/\.dxf$/i, '').trim() || 'Imported DXF Plan';
+			const cleanName = name.replace(/\.dxf$/i, '').trim() || t('dxfImport.fallbackName');
 			const parsed = parseDxfToFloorPlan(text, {
 				name: cleanName,
 				unitOverride: unit,
@@ -98,7 +99,7 @@
 			preview = parsed;
 			layerSummaries = parsed.stats.layerSummaries;
 		} catch (err) {
-			errorMsg = err instanceof Error ? err.message : 'Unable to parse that DXF file.';
+			errorMsg = err instanceof Error ? err.message : t('dxfImport.errParse');
 		}
 	}
 
@@ -110,21 +111,20 @@
 		layerSummaries = [];
 		customLayers = undefined;
 		if (file.size > MAX_DXF_BYTES) {
-			errorMsg = 'DXF file exceeds the 12 MB browser limit.';
+			errorMsg = t('dxfImport.errTooLarge');
 			return;
 		}
 		try {
 			const text = await file.text();
 			if (text.startsWith('AutoCAD Binary DXF')) {
-				errorMsg =
-					'Binary DXF files are not supported yet. Save or export as ASCII DXF (R12-2018) and try again.';
+				errorMsg = t('dxfImport.errBinary');
 				return;
 			}
 			rawDxfText = text;
 			fileName = file.name;
 			runParse(text, file.name, unitOverride, undefined);
 		} catch {
-			errorMsg = 'Failed to read the selected file.';
+			errorMsg = t('dxfImport.errRead');
 		}
 	}
 
@@ -193,7 +193,11 @@
 			unit: imported.stats.detectedUnit
 		});
 		store.showToast(
-			`Imported ${imported.stats.wallCount} walls (${imported.stats.detectedUnit}) from ${fileName || 'DXF'}.`,
+			t('dxfImport.toastImported', {
+				walls: imported.stats.wallCount,
+				unit: imported.stats.detectedUnit,
+				file: fileName || 'DXF'
+			}),
 			'success'
 		);
 		clearState();
@@ -230,13 +234,12 @@
 		<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="dxf-modal-title">
 			<div class="modal-head">
 				<div>
-					<h2 id="dxf-modal-title">Import AutoCAD .DXF Floor Plan</h2>
+					<h2 id="dxf-modal-title">{t('dxfImport.title')}</h2>
 					<p class="modal-sub">
-						Load ASCII DXF (R12–R2018) walls and room labels directly in your browser. Files stay
-						local on your device.
+						{t('dxfImport.subtitle')}
 					</p>
 				</div>
-				<button type="button" class="close-btn" aria-label="Close modal" onclick={handleClose}>
+				<button type="button" class="close-btn" aria-label={t('dxfImport.closeAria')} onclick={handleClose}>
 					×
 				</button>
 			</div>
@@ -256,42 +259,42 @@
 				>
 					{#if fileName}
 						<div class="drop-title mono">{fileName}</div>
-						<div class="drop-hint">Click or drop another .dxf file to replace</div>
+						<div class="drop-hint">{t('dxfImport.dropReplace')}</div>
 					{:else}
-						<div class="drop-title">Drop an ASCII .DXF file here, or click to browse</div>
+						<div class="drop-title">{t('dxfImport.dropPrompt')}</div>
 						<div class="drop-hint">
-							Reads LINE, LWPOLYLINE, POLYLINE wall shells, and TEXT / MTEXT room labels.
+							{t('dxfImport.dropHint')}
 						</div>
 					{/if}
 				</button>
 
 				<div class="unit-row">
-					<label for="dxf-unit-select" class="field-label">Drawing Units</label>
+					<label for="dxf-unit-select" class="field-label">{t('dxfImport.drawingUnits')}</label>
 					<select
 						id="dxf-unit-select"
 						class="unit-select"
 						value={unitOverride}
 						onchange={(e) => handleUnitChange(e.currentTarget.value as DxfUnitOverride)}
 					>
-						<option value="auto">Auto-detect ($INSUNITS / span)</option>
-						<option value="inches">Inches (in)</option>
-						<option value="feet">Feet (ft)</option>
-						<option value="mm">Millimeters (mm)</option>
-						<option value="cm">Centimeters (cm)</option>
-						<option value="meters">Meters (m)</option>
+						<option value="auto">{t('dxfImport.unitAuto')}</option>
+						<option value="inches">{t('dxfImport.unitInches')}</option>
+						<option value="feet">{t('dxfImport.unitFeet')}</option>
+						<option value="mm">{t('dxfImport.unitMm')}</option>
+						<option value="cm">{t('dxfImport.unitCm')}</option>
+						<option value="meters">{t('dxfImport.unitMeters')}</option>
 					</select>
 				</div>
 
 					{#if layerSummaries.length > 1}
 						<div class="layer-filter-box">
 							<div class="layer-filter-head">
-								<span class="field-label">Filter DXF Layers ({layerSummaries.length})</span>
+								<span class="field-label">{t('dxfImport.filterLayers', { count: layerSummaries.length })}</span>
 								<div class="layer-quick-btns">
 									<button type="button" class="mini-btn" onclick={selectWallLayersOnly}>
-										Wall layers only
+										{t('dxfImport.wallLayersOnly')}
 									</button>
 									<button type="button" class="mini-btn" onclick={selectAllLayers}>
-										All layers
+										{t('dxfImport.allLayers')}
 									</button>
 								</div>
 							</div>
@@ -318,41 +321,39 @@
 					{#if preview}
 						<div class="stats-grid mono">
 							<div class="stat-cell">
-								<span class="stat-label">Walls</span>
+								<span class="stat-label">{t('dxfImport.walls')}</span>
 								<span class="stat-val">{preview.stats.wallCount}</span>
 							</div>
 							<div class="stat-cell">
-								<span class="stat-label">Footprint</span>
+								<span class="stat-label">{t('dxfImport.footprint')}</span>
 								<span class="stat-val">{boundsLabel}</span>
 							</div>
 							<div class="stat-cell">
-								<span class="stat-label">Rooms</span>
+								<span class="stat-label">{t('dxfImport.rooms')}</span>
 								<span class="stat-val">{preview.stats.roomCount}</span>
 							</div>
 							<div class="stat-cell">
-								<span class="stat-label">Units</span>
+								<span class="stat-label">{t('dxfImport.units')}</span>
 								<span class="stat-val">{preview.stats.detectedUnit}</span>
 							</div>
 							<div class="stat-cell stat-cell-wide">
-								<span class="stat-label">Wall Pairs Collapsed</span>
+								<span class="stat-label">{t('dxfImport.wallPairsCollapsed')}</span>
 								<span class="stat-val">{preview.stats.collapsedPairs}</span>
 							</div>
 						</div>
 
 						{#if preview.stats.truncatedWallCount > 0}
 							<div class="warn-box" role="status">
-								Trimmed {preview.stats.truncatedWallCount} short segments to stay within the 1,200-wall
-								browser limit. Uncheck non-wall layers above (such as hatches, furniture, or site
-								lines) to keep every structural wall intact.
+								{t('dxfImport.truncatedWarn', { count: preview.stats.truncatedWallCount })}
 							</div>
 						{/if}
 					{/if}
 			</div>
 
 			<div class="modal-foot">
-				<button type="button" class="btn" onclick={handleClose}>Cancel</button>
+				<button type="button" class="btn" onclick={handleClose}>{t('common.cancel')}</button>
 				<button type="button" class="btn btn-primary" disabled={!preview} onclick={confirmImport}>
-					Load Floor Plan into Studio
+					{t('dxfImport.loadIntoStudio')}
 				</button>
 			</div>
 		</div>

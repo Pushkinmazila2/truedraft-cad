@@ -6,7 +6,7 @@
 			type SheetSize
 		} from '#lib/cad/types.js';
 		import { syncPlanLevels } from '#lib/cad/levels.js';
-		import { formatArea } from '#lib/cad/units.js';
+		import { formatAreaLocalized, t } from '#lib/i18n/index.svelte.js';
 	import { compilePlanToPdf, downloadBlob } from '#lib/exporters/pdf.js';
 	import { compilePlanToDxf } from '#lib/exporters/dxf.js';
 	import { compilePlanToObj } from '#lib/exporters/obj.js';
@@ -497,7 +497,7 @@
 			aria-expanded={showTitleBlockEditor}
 			onclick={() => (showTitleBlockEditor = !showTitleBlockEditor)}
 		>
-			<span class="tb-toggle-title">Title Block &amp; Sheet Info</span>
+			<span class="tb-toggle-title">{t('exportModal.titleBlockToggle')}</span>
 			<span class="tb-toggle-summary mono">
 				{store.plan.projectMeta.sheetNumber || 'A1.0'} · {store.plan.projectMeta.revision || 'Rev 0'}
 				{#if store.plan.projectMeta.firmName} · {store.plan.projectMeta.firmName}{/if}
@@ -518,11 +518,11 @@
 		{#if showTitleBlockEditor}
 			<div class="tb-grid">
 				<label class="tb-field">
-					<span>Project Name</span>
+					<span>{t('exportModal.projectName')}</span>
 					<input
 						type="text"
 						value={store.plan.name}
-						placeholder="Untitled Floor Plan"
+						placeholder={t('exportModal.projectNamePh')}
 						oninput={(e) => {
 							store.plan = { ...store.plan, name: e.currentTarget.value };
 							store.persistNow();
@@ -530,34 +530,34 @@
 					/>
 				</label>
 				<label class="tb-field">
-					<span>Firm / Company Name</span>
+					<span>{t('exportModal.firmName')}</span>
 					<input
 						type="text"
 						value={store.plan.projectMeta.firmName}
-						placeholder="Studio / Firm"
+						placeholder={t('exportModal.firmNamePh')}
 						oninput={(e) => store.updateProjectMeta({ firmName: e.currentTarget.value })}
 					/>
 				</label>
 				<label class="tb-field">
-					<span>Drawn By</span>
+					<span>{t('exportModal.drawnBy')}</span>
 					<input
 						type="text"
 						value={store.plan.projectMeta.drawnBy}
-						placeholder="Designer / Architect"
+						placeholder={t('exportModal.drawnByPh')}
 						oninput={(e) => store.updateProjectMeta({ drawnBy: e.currentTarget.value })}
 					/>
 				</label>
 				<label class="tb-field">
-					<span>Project Address</span>
+					<span>{t('exportModal.projectAddress')}</span>
 					<input
 						type="text"
 						value={store.plan.projectMeta.address}
-						placeholder="123 Main St, City, ST"
+						placeholder={t('exportModal.projectAddressPh')}
 						oninput={(e) => store.updateProjectMeta({ address: e.currentTarget.value })}
 					/>
 				</label>
 				<label class="tb-field">
-					<span>Sheet #</span>
+					<span>{t('exportModal.sheetNum')}</span>
 					<input
 						type="text"
 						class="mono"
@@ -567,7 +567,7 @@
 					/>
 				</label>
 				<label class="tb-field">
-					<span>Revision</span>
+					<span>{t('exportModal.revision')}</span>
 					<input
 						type="text"
 						class="mono"
@@ -583,8 +583,8 @@
 
 {#snippet scopeSelector()}
 	{#if store.isMultiLevel}
-		<div class="scope-box" role="radiogroup" aria-label="Multi-floor export scope">
-			<span class="scope-label">Export Scope</span>
+		<div class="scope-box" role="radiogroup" aria-label={t('exportModal.scopeAria')}>
+			<span class="scope-label">{t('exportModal.scopeLabel')}</span>
 			<div class="scope-options">
 				<button
 					type="button"
@@ -594,7 +594,7 @@
 					class:active={exportScope === 'active'}
 					onclick={() => (exportScope = 'active')}
 				>
-					<span class="scope-opt-title">Active Floor Only ({store.activeLevel.name})</span>
+					<span class="scope-opt-title">{t('exportModal.scopeActiveFloor', { name: store.activeLevel.name })}</span>
 					<span class="scope-opt-meta mono">Single $9 · Pro · Studio</span>
 				</button>
 				<button
@@ -606,12 +606,12 @@
 					onclick={() => (exportScope = 'all')}
 				>
 					<span class="scope-opt-head">
-						<span class="scope-opt-title">All {store.levels.length} Floors</span>
+						<span class="scope-opt-title">{t('exportModal.scopeAllFloors', { count: store.levels.length })}</span>
 						{#if !multiFloorUnlocked}
 							<span class="scope-pro-pill mono">Pro $29</span>
 						{/if}
 					</span>
-						<span class="scope-opt-meta mono">Multi-Sheet PDF · Stacked 3D .OBJ &amp; .STL · Combined CSV</span>
+						<span class="scope-opt-meta mono">{t('exportModal.scopeAllMeta')}</span>
 					</button>
 				</div>
 			</div>
@@ -625,7 +625,7 @@
 		<div class="stl-panel" class:locked={stlActiveLocked}>
 			<div class="stl-head">
 				<div class="stl-title-wrap">
-					<span class="tile-title">3D Print .STL (Watertight FDM)</span>
+					<span class="tile-title">{t('exportModal.stlTitle')}</span>
 					<span class="tile-badge" class:unlocked={!stlActiveLocked}>
 						{#if useAllLevels && !multiFloorUnlocked}
 							Pro $29
@@ -636,7 +636,7 @@
 						{/if}
 					</span>
 				</div>
-				<div class="stl-scale-group" role="radiogroup" aria-label="3D print architectural scale">
+				<div class="stl-scale-group" role="radiogroup" aria-label={t('exportModal.stlScaleAria')}>
 					{#each STL_SCALE_OPTIONS as opt}
 						<button
 							type="button"
@@ -660,7 +660,7 @@
 					<span class="stl-spec-note">
 						Z-up · 1.6 mm baseplate · walls &gt;= 1.2 mm ·
 						<span class:stl-fit-ok={fitsStandardBed} class:stl-fit-warn={!fitsStandardBed}>
-							{fitsStandardBed ? 'Fits 256×256 mm bed' : 'Exceeds 256 mm bed (try 1:150 or 1:200)'}
+							{fitsStandardBed ? t('exportModal.stlFitsBed') : t('exportModal.stlExceedsBed')}
 						</span>
 					</span>
 				{/if}
@@ -675,11 +675,11 @@
 							onclick={handleExportStl}
 						>
 								{#if stlActiveLocked && checkoutLoadingTier !== null}
-									Redirecting to Checkout…
+									{t('exportModal.redirectingCheckout')}
 								{:else if useAllLevels}
-									{stlActiveLocked ? `Unlock & Download Stacked ${store.levels.length}-Floor .STL (1:${stlScale})` : `Download Stacked ${store.levels.length}-Floor .STL (1:${stlScale})`}
+									{stlActiveLocked ? t('exportModal.stlUnlockStacked', { count: store.levels.length, scale: stlScale }) : t('exportModal.stlDownloadStacked', { count: store.levels.length, scale: stlScale })}
 								{:else}
-									{stlActiveLocked ? `Unlock & Download 3D Print .STL (1:${stlScale})` : `Download 3D Print .STL (1:${stlScale})`}
+									{stlActiveLocked ? t('exportModal.stlUnlockSingle', { scale: stlScale }) : t('exportModal.stlDownloadSingle', { scale: stlScale })}
 								{/if}
 						</button>
 
@@ -689,7 +689,7 @@
 							class="btn stl-split-btn"
 							onclick={handleExportStlSplitFloors}
 						>
-							<span>Split by Floor ({store.levels.length} .STL files)</span>
+							<span>{t('exportModal.stlSplitFloors', { count: store.levels.length })}</span>
 							{#if !multiFloorUnlocked || !stlUnlocked}
 								<span class="scope-pro-pill mono">Pro $29</span>
 							{/if}
@@ -697,7 +697,7 @@
 					{/if}
 
 					<a href="/floor-plan-to-stl" target="_blank" rel="noopener noreferrer" class="stl-calc-link">
-						Bed Fit Calculator →
+						{t('exportModal.stlBedCalc')}
 					</a>
 				</div>
 			</div>
@@ -753,18 +753,18 @@
 			<div class="modal-header">
 				<div class="header-left">
 					<div class="title-row">
-						<h2 id="export-modal-title">Export Blueprint &amp; CAD Files</h2>
+						<h2 id="export-modal-title">{t('exportModal.title')}</h2>
 						<span class="license-pill" class:paid={store.license.licensed}>
 							{licenseBadgeLabel}
 						</span>
 					</div>
 						<p class="plan-summary mono">
-							{store.plan.name} · {formatArea(store.isMultiLevel ? store.totalBuildingAreaSqM : store.computed.takeoff.totalNetAreaSqM, store.plan.units)}{#if store.isMultiLevel}{' '}({store.levels.length} floors){/if} ·
-							{store.computed.rooms.length} {store.computed.rooms.length === 1 ? 'room' : 'rooms'} ·
-							{store.plan.walls.length} walls
+							{store.plan.name} · {formatAreaLocalized(store.isMultiLevel ? store.totalBuildingAreaSqM : store.computed.takeoff.totalNetAreaSqM, store.plan.units)}{#if store.isMultiLevel}{' '}{t('exportModal.floorsCount', { count: store.levels.length })}{/if} ·
+							{store.computed.rooms.length} {store.computed.rooms.length === 1 ? t('exportModal.roomSingular') : t('exportModal.roomPlural')} ·
+							{t('exportModal.wallsCount', { count: store.plan.walls.length })}
 						</p>
 				</div>
-				<button type="button" class="icon-close" aria-label="Close" onclick={onClose}>
+				<button type="button" class="icon-close" aria-label={t('common.close')} onclick={onClose}>
 					<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
 						<path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
 					</svg>
@@ -785,11 +785,11 @@
 											</div>
 										</div>
 											<div class="sheet-banner-copy">
-												<h3>Your Blueprint &amp; CAD Files Are Ready (Unlock from $9)</h3>
+												<h3>{t('exportModal.heroTitle')}</h3>
 											<div class="sheet-spec mono">
-												{formatArea(store.isMultiLevel ? store.totalBuildingAreaSqM : store.computed.takeoff.totalNetAreaSqM, store.plan.units)}{#if store.isMultiLevel}{' '}({store.levels.length} floors){/if} ·
-												{store.computed.rooms.length} {store.computed.rooms.length === 1 ? 'room' : 'rooms'} ·
-												{store.plan.walls.length} walls · {store.plan.scale} true scale
+												{formatAreaLocalized(store.isMultiLevel ? store.totalBuildingAreaSqM : store.computed.takeoff.totalNetAreaSqM, store.plan.units)}{#if store.isMultiLevel}{' '}{t('exportModal.floorsCount', { count: store.levels.length })}{/if} ·
+												{store.computed.rooms.length} {store.computed.rooms.length === 1 ? t('exportModal.roomSingular') : t('exportModal.roomPlural')} ·
+												{t('exportModal.wallsCount', { count: store.plan.walls.length })} · {store.plan.scale} {t('exportModal.trueScale')}
 											</div>
 												<p>
 													<strong>Your drawing is auto-saved safely in this browser.</strong> After quick Stripe
@@ -811,27 +811,27 @@
 										{/if}
 
 									<div class="tier-grid">
-										{#each PRICING_TIERS as t}
+										{#each PRICING_TIERS as tierOpt}
 											{@const recommendedTier = store.isMultiLevel ? 'pro' : 'single'}
-											{@const finalLabel = formatUsdCents(applyPromoCents(Math.round(t.priceUsd * 100), modalPromo))}
-											{@const isRecommended = t.tier === recommendedTier}
+											{@const finalLabel = formatUsdCents(applyPromoCents(Math.round(tierOpt.priceUsd * 100), modalPromo))}
+											{@const isRecommended = tierOpt.tier === recommendedTier}
 											{@const badgeLabel =
-												t.tier === 'single'
+												tierOpt.tier === 'single'
 													? store.isMultiLevel
 														? 'Active Floor'
 														: 'Best for 1 Plan'
-													: t.tier === 'pro'
+													: tierOpt.tier === 'pro'
 														? store.isMultiLevel
 															? 'Multi-Story'
 															: 'Unlimited Plans'
-														: t.badge}
+														: tierOpt.badge}
 											<div
 												class="tier-card"
 												class:featured={isRecommended}
-												class:highlighted={highlightedTier === t.tier}
+												class:highlighted={highlightedTier === tierOpt.tier}
 											>
 											<div class="tier-top">
-												<div class="tier-name">{t.name}</div>
+												<div class="tier-name">{tierOpt.name}</div>
 												{#if badgeLabel}
 													<span class="tier-badge">{badgeLabel}</span>
 												{/if}
@@ -840,15 +840,15 @@
 											<div class="tier-price">
 												<span class="price-num mono">{finalLabel}</span>
 												{#if modalPromo}
-													<span class="price-compare mono">${t.priceUsd}</span>
-												{:else if t.compareAtUsd}
-													<span class="price-compare mono">${t.compareAtUsd}</span>
+													<span class="price-compare mono">${tierOpt.priceUsd}</span>
+												{:else if tierOpt.compareAtUsd}
+													<span class="price-compare mono">${tierOpt.compareAtUsd}</span>
 												{/if}
-												<span class="price-once">one-time</span>
+												<span class="price-once">{t('exportModal.oneTime')}</span>
 											</div>
 
 											<ul class="tier-features">
-												{#each t.features as feat}
+												{#each tierOpt.features as feat}
 													<li>
 														<svg width="12" height="12" viewBox="0 0 13 13" fill="none" aria-hidden="true">
 															<path d="M2.5 6.8L5.2 9.4L10.5 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
@@ -864,12 +864,12 @@
 													class:btn-primary={isRecommended}
 													class:btn-dark={!isRecommended}
 													disabled={checkoutLoadingTier !== null}
-													onclick={() => startCheckout(t.tier, t.priceUsd)}
+													onclick={() => startCheckout(tierOpt.tier, tierOpt.priceUsd)}
 												>
-														{#if checkoutLoadingTier === t.tier}
-															Redirecting to Checkout…
+														{#if checkoutLoadingTier === tierOpt.tier}
+															{t('exportModal.redirectingCheckout')}
 														{:else}
-															{t.tier === 'single' ? `Unlock This Plan (${finalLabel})` : t.tier === 'pro' ? `Unlock Pro Lifetime (${finalLabel})` : `Unlock Studio (${finalLabel})`}
+															{tierOpt.tier === 'single' ? `Unlock This Plan (${finalLabel})` : tierOpt.tier === 'pro' ? `Unlock Pro Lifetime (${finalLabel})` : `Unlock Studio (${finalLabel})`}
 														{/if}
 												</button>
 											</div>
@@ -877,17 +877,17 @@
 									</div>
 
 										<div class="reassurance-strip">
-											<strong>14-Day 100% Money-Back Guarantee</strong> · Plan auto-saved in this tab · Keep editing &amp; re-exporting · Card, Apple Pay &amp; Google Pay via Stripe · Zero subscription.
+											{t('exportModal.reassurance')}
 										</div>
 
 											<div class="free-proof-strip">
-												<span class="free-proof-label">Inspect scaled CAD output quality or back up locally before unlocking:</span>
+												<span class="free-proof-label">{t('exportModal.freeProofLabel')}</span>
 												<div class="free-proof-actions">
 													<button type="button" class="btn btn-sm" onclick={handleExportWatermarkedProofPdf}>
-														Download Free Proof PDF
+														{t('exportModal.downloadProofPdf')}
 													</button>
 														<button type="button" class="btn btn-sm" onclick={handleExportJson}>
-															Save .truedraft.json Backup
+															{t('exportModal.saveJsonBackup')}
 														</button>
 													</div>
 												</div>
@@ -901,7 +901,7 @@
 								{@render scopeSelector()}
 								<div class="preview-strip">
 								<div class="preview-strip-head">
-									<span class="preview-strip-label">All formats unlocked immediately after checkout:</span>
+									<span class="preview-strip-label">{t('exportModal.allFormatsUnlocked')}</span>
 										<div class="deliverable-chips mono">
 											<span>Sheet A1.0 + A2.0 PDF</span>
 											<span>AutoCAD .DXF</span>
@@ -915,7 +915,7 @@
 								</div>
 								<div class="sheet-controls compact-controls">
 									<label class="ctrl">
-										<span>Sheet</span>
+										<span>{t('exportModal.sheet')}</span>
 										<select
 											value={store.plan.sheetSize}
 											onchange={(e) =>
@@ -927,7 +927,7 @@
 										</select>
 									</label>
 									<label class="ctrl">
-										<span>Scale</span>
+										<span>{t('exportModal.scale')}</span>
 										<select
 											value={store.plan.scale}
 											onchange={(e) =>
@@ -940,11 +940,11 @@
 									</label>
 									<label class="check-ctrl">
 										<input type="checkbox" bind:checked={fitToSheet} />
-										<span>Fit to sheet</span>
+										<span>{t('exportModal.fitToSheet')}</span>
 									</label>
 										<label class="check-ctrl">
 											<input type="checkbox" bind:checked={includeScheduleSheet} />
-											<span>Sheet A2.0 Schedules</span>
+											<span>{t('exportModal.sheetA2Schedules')}</span>
 										</label>
 									</div>
 								</div>
@@ -953,7 +953,7 @@
 							<!-- Blueprint PDF Controls (Licensed View) -->
 							<div class="sheet-controls">
 								<label class="ctrl">
-									<span>Sheet Size</span>
+									<span>{t('exportModal.sheetSize')}</span>
 									<select
 										value={store.plan.sheetSize}
 										onchange={(e) =>
@@ -966,7 +966,7 @@
 								</label>
 
 								<label class="ctrl">
-									<span>Architectural Scale</span>
+									<span>{t('exportModal.archScale')}</span>
 									<select
 										value={store.plan.scale}
 										onchange={(e) =>
@@ -980,12 +980,12 @@
 
 								<label class="check-ctrl">
 									<input type="checkbox" bind:checked={fitToSheet} />
-									<span>Fit to sheet</span>
+									<span>{t('exportModal.fitToSheet')}</span>
 								</label>
 
 								<label class="check-ctrl">
 									<input type="checkbox" bind:checked={includeScheduleSheet} />
-									<span>Include Sheet A2.0 Schedules</span>
+									<span>{t('exportModal.includeA2Schedules')}</span>
 								</label>
 							</div>
 
@@ -1001,7 +1001,7 @@
 										onclick={handleExportPdf}
 									>
 										<div class="tile-top">
-											<span class="tile-title">Blueprint PDF</span>
+											<span class="tile-title">{t('exportModal.blueprintPdf')}</span>
 											<span class="tile-badge" class:unlocked={pdfUnlocked && (!useAllLevels || multiFloorUnlocked)}>
 												{#if useAllLevels && !multiFloorUnlocked}
 													Pro $29
@@ -1028,7 +1028,7 @@
 									onclick={handleExportDxf}
 								>
 									<div class="tile-top">
-										<span class="tile-title">AutoCAD .DXF</span>
+										<span class="tile-title">{t('exportModal.autocadDxf')}</span>
 										<span class="tile-badge" class:unlocked={dxfUnlocked}>
 												{dxfUnlocked ? 'AIA Layers' : 'Pro $29'}
 										</span>
@@ -1043,7 +1043,7 @@
 										onclick={handleExportObj}
 									>
 										<div class="tile-top">
-											<span class="tile-title">3D .OBJ Mesh</span>
+											<span class="tile-title">{t('exportModal.objMesh')}</span>
 											<span class="tile-badge" class:unlocked={objUnlocked && (!useAllLevels || multiFloorUnlocked)}>
 												{#if useAllLevels && !multiFloorUnlocked}
 													Pro $29
@@ -1068,7 +1068,7 @@
 									onclick={() => (pngUnlocked ? onExport2dPng(false) : focusTier('pro'))}
 								>
 									<div class="tile-top">
-										<span class="tile-title">4K 2D PNG</span>
+										<span class="tile-title">{t('exportModal.png2d')}</span>
 										<span class="tile-badge" class:unlocked={pngUnlocked}>
 											{pngUnlocked ? '4K Clean' : 'Pro $29'}
 										</span>
@@ -1083,7 +1083,7 @@
 									onclick={() => (pngUnlocked ? onExport3dPng(false) : focusTier('pro'))}
 								>
 									<div class="tile-top">
-										<span class="tile-title">4K 3D Render</span>
+										<span class="tile-title">{t('exportModal.png3d')}</span>
 										<span class="tile-badge" class:unlocked={pngUnlocked}>
 											{pngUnlocked ? '4K Clean' : 'Pro $29'}
 										</span>
@@ -1098,7 +1098,7 @@
 									onclick={handleExportSvg}
 								>
 									<div class="tile-top">
-										<span class="tile-title">Vector .SVG</span>
+										<span class="tile-title">{t('exportModal.vectorSvg')}</span>
 										<span class="tile-badge" class:unlocked={svgUnlocked}>
 											{svgUnlocked ? 'Clean SVG' : 'Pro $29'}
 										</span>
@@ -1113,7 +1113,7 @@
 									onclick={handleExportCsv}
 								>
 									<div class="tile-top">
-										<span class="tile-title">Takeoff .CSV</span>
+										<span class="tile-title">{t('exportModal.takeoffCsv')}</span>
 											<span class="tile-badge" class:unlocked={csvUnlocked && (!useAllLevels || multiFloorUnlocked)}>
 												{#if useAllLevels && !multiFloorUnlocked}
 													Pro $29
@@ -1133,8 +1133,8 @@
 
 								<button type="button" class="export-tile" onclick={handleExportJson}>
 									<div class="tile-top">
-										<span class="tile-title">Backup .JSON</span>
-										<span class="tile-badge unlocked">Free</span>
+										<span class="tile-title">{t('exportModal.backupJson')}</span>
+										<span class="tile-badge unlocked">{t('exportModal.free')}</span>
 									</div>
 									<span class="tile-desc">Portable open JSON project file.</span>
 								</button>
@@ -1147,8 +1147,8 @@
 							<section class="unlock-section" bind:this={unlockSectionEl}>
 								<div class="unlock-head">
 									<div>
-										<h3>Upgrade to Pro Lifetime for Unlimited Projects &amp; 25 AI Traces</h3>
-										<p>Zero subscriptions. Instant upgrade applied to your session.</p>
+										<h3>{t('exportModal.upgradeTitle')}</h3>
+										<p>{t('exportModal.upgradeSub')}</p>
 									</div>
 								</div>
 
@@ -1164,33 +1164,33 @@
 									{/if}
 
 									<div class="tier-grid">
-										{#each PRICING_TIERS as t}
-											{@const isCurrent = store.license.licensed && store.license.tier === t.tier}
-											{@const finalLabel = formatUsdCents(applyPromoCents(Math.round(t.priceUsd * 100), modalPromo))}
+										{#each PRICING_TIERS as tierOpt}
+											{@const isCurrent = store.license.licensed && store.license.tier === tierOpt.tier}
+											{@const finalLabel = formatUsdCents(applyPromoCents(Math.round(tierOpt.priceUsd * 100), modalPromo))}
 											<div
 												class="tier-card"
-												class:featured={t.tier === 'pro'}
-												class:highlighted={highlightedTier === t.tier}
+												class:featured={tierOpt.tier === 'pro'}
+												class:highlighted={highlightedTier === tierOpt.tier}
 											>
 												<div class="tier-top">
-													<div class="tier-name">{t.name}</div>
-													{#if t.badge}
-														<span class="tier-badge">{t.badge}</span>
+													<div class="tier-name">{tierOpt.name}</div>
+													{#if tierOpt.badge}
+														<span class="tier-badge">{tierOpt.badge}</span>
 													{/if}
 												</div>
 
 												<div class="tier-price">
 													<span class="price-num mono">{finalLabel}</span>
 													{#if modalPromo}
-														<span class="price-compare mono">${t.priceUsd}</span>
-													{:else if t.compareAtUsd}
-														<span class="price-compare mono">${t.compareAtUsd}</span>
+														<span class="price-compare mono">${tierOpt.priceUsd}</span>
+													{:else if tierOpt.compareAtUsd}
+														<span class="price-compare mono">${tierOpt.compareAtUsd}</span>
 													{/if}
-													<span class="price-once">one-time</span>
+													<span class="price-once">{t('exportModal.oneTime')}</span>
 												</div>
 
 													<ul class="tier-features">
-														{#each t.features as feat}
+														{#each tierOpt.features as feat}
 														<li>
 															<svg width="12" height="12" viewBox="0 0 13 13" fill="none" aria-hidden="true">
 																<path d="M2.5 6.8L5.2 9.4L10.5 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
@@ -1203,17 +1203,17 @@
 												<button
 													type="button"
 													class="btn tier-cta"
-													class:btn-primary={t.tier === 'pro'}
-													class:btn-dark={t.tier === 'studio'}
+													class:btn-primary={tierOpt.tier === 'pro'}
+													class:btn-dark={tierOpt.tier === 'studio'}
 													disabled={isCurrent || checkoutLoadingTier !== null}
-													onclick={() => startCheckout(t.tier, t.priceUsd)}
+													onclick={() => startCheckout(tierOpt.tier, tierOpt.priceUsd)}
 												>
 													{#if isCurrent}
-														Current License
-													{:else if checkoutLoadingTier === t.tier}
-														Redirecting to Checkout…
+														{t('exportModal.currentLicense')}
+													{:else if checkoutLoadingTier === tierOpt.tier}
+														{t('exportModal.redirectingCheckout')}
 													{:else}
-															Unlock {t.tier === 'single' ? `Single (${finalLabel})` : t.tier === 'pro' ? `Pro Lifetime (${finalLabel})` : `Studio (${finalLabel})`}
+															Unlock {tierOpt.tier === 'single' ? `Single (${finalLabel})` : tierOpt.tier === 'pro' ? `Pro Lifetime (${finalLabel})` : `Studio (${finalLabel})`}
 													{/if}
 												</button>
 											</div>
@@ -1240,7 +1240,7 @@
 									keyError = null;
 								}}
 							>
-								<span>Already have a license key?</span>
+								<span>{t('exportModal.haveKey')}</span>
 								<svg
 									width="14"
 									height="14"
@@ -1262,7 +1262,7 @@
 										promoError = null;
 									}}
 								>
-									<span>{modalPromo ? `Partner code: ${modalPromo.code}` : 'Have a partner code?'}</span>
+									<span>{modalPromo ? t('exportModal.partnerCodeLabel', { code: modalPromo.code }) : t('exportModal.havePromo')}</span>
 									<svg
 										width="14"
 										height="14"
@@ -1286,7 +1286,7 @@
 									disabled={keyLoading}
 								/>
 								<button type="submit" class="btn btn-dark btn-sm" disabled={keyLoading || !keyInput.trim()}>
-									{keyLoading ? 'Verifying…' : 'Activate Key'}
+									{keyLoading ? t('exportModal.verifying') : t('exportModal.activateKey')}
 								</button>
 							</form>
 							{#if keyError}
@@ -1303,7 +1303,7 @@
 										placeholder="Partner code (e.g. PARCEL20 or GABLE20)"
 								/>
 								<button type="submit" class="btn btn-dark btn-sm" disabled={!promoInput.trim()}>
-									Apply Code
+									{t('exportModal.applyCode')}
 								</button>
 							</form>
 							{#if promoError}

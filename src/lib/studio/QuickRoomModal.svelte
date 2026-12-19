@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { generateRoomBoxWalls } from '#lib/cad/geometry.js';
-	import { formatArea, formatLength, parseLength } from '#lib/cad/units.js';
+	import { formatLength, parseLength } from '#lib/cad/units.js';
+	import { formatAreaLocalized, t } from '#lib/i18n/index.svelte.js';
 	import type { StudioStore } from './store.svelte.js';
 
 	interface Props {
@@ -66,11 +67,11 @@
 		const w = parseLength(widthInput, store.plan.units);
 		const d = parseLength(depthInput, store.plan.units);
 		if (!w || w < 0.6 || w > 120) {
-			errorMsg = 'Enter a valid room width (e.g. 18\'-0" or 5.5m).';
+			errorMsg = t('quickRoom.errWidth');
 			return;
 		}
 		if (!d || d < 0.6 || d > 120) {
-			errorMsg = 'Enter a valid room depth (e.g. 14\'-6" or 4.4m).';
+			errorMsg = t('quickRoom.errDepth');
 			return;
 		}
 
@@ -80,11 +81,11 @@
 			const parsedCw = parseLength(cutWidthInput, store.plan.units);
 			const parsedCd = parseLength(cutDepthInput, store.plan.units);
 			if (!parsedCw || parsedCw <= 0.3 || parsedCw >= w - 0.3) {
-				errorMsg = 'Cutout width must be greater than 0 and smaller than room width.';
+				errorMsg = t('quickRoom.errCutWidth');
 				return;
 			}
 			if (!parsedCd || parsedCd <= 0.3 || parsedCd >= d - 0.3) {
-				errorMsg = 'Cutout depth must be greater than 0 and smaller than room depth.';
+				errorMsg = t('quickRoom.errCutDepth');
 				return;
 			}
 			cw = parsedCw;
@@ -111,10 +112,14 @@
 		}).map((wall) => (wallType ? { ...wall, typeId: wallType.id } : wall));
 
 			store.addWallsBatch(walls, [], [], replaceExisting, {
-				fallbackName: 'Custom Room Layout'
+				fallbackName: t('quickRoom.fallbackName')
 			});
 		store.showToast(
-			`Generated ${shape === 'rectangle' ? 'rectangular' : 'L-shaped'} room (${formatLength(w, store.plan.units)} × ${formatLength(d, store.plan.units)})`,
+			t('quickRoom.toastGenerated', {
+				shape: shape === 'rectangle' ? t('quickRoom.shapeRectAdj') : t('quickRoom.shapeLAdj'),
+				width: formatLength(w, store.plan.units),
+				depth: formatLength(d, store.plan.units)
+			}),
 			'success'
 		);
 		onGenerated?.();
@@ -144,10 +149,10 @@
 		>
 			<div class="modal-header">
 				<div>
-					<h2 id="quick-room-title">Quick Room Generator</h2>
-					<p class="modal-sub">Generate a watertight closed room perimeter at exact scale.</p>
+					<h2 id="quick-room-title">{t('quickRoom.title')}</h2>
+					<p class="modal-sub">{t('quickRoom.subtitle')}</p>
 				</div>
-				<button type="button" class="icon-close" aria-label="Close" onclick={onClose}>
+				<button type="button" class="icon-close" aria-label={t('common.close')} onclick={onClose}>
 					<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
 						<path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
 					</svg>
@@ -165,7 +170,7 @@
 						<svg width="40" height="28" viewBox="0 0 40 28" fill="none">
 							<rect x="4" y="4" width="32" height="20" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.06" />
 						</svg>
-						<span>Rectangle</span>
+						<span>{t('quickRoom.shapeRectangle')}</span>
 					</button>
 					<button
 						type="button"
@@ -176,13 +181,13 @@
 						<svg width="40" height="28" viewBox="0 0 40 28" fill="none">
 							<path d="M4 4H24V13H36V24H4V4Z" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.06" />
 						</svg>
-						<span>L-Shaped Room</span>
+						<span>{t('quickRoom.shapeL')}</span>
 					</button>
 				</div>
 
 				<div class="field-row">
 					<label class="field">
-						<span>Overall Width</span>
+						<span>{t('quickRoom.overallWidth')}</span>
 						<input
 							type="text"
 							class="mono"
@@ -190,12 +195,12 @@
 							placeholder={store.plan.units === 'imperial' ? "18'-0\"" : '5.5m'}
 						/>
 						<small class="field-hint mono">
-							{parsedWidth ? formatLength(parsedWidth, store.plan.units) : 'Invalid length'}
+							{parsedWidth ? formatLength(parsedWidth, store.plan.units) : t('quickRoom.invalidLength')}
 						</small>
 					</label>
 
 					<label class="field">
-						<span>Overall Depth</span>
+						<span>{t('quickRoom.overallDepth')}</span>
 						<input
 							type="text"
 							class="mono"
@@ -203,7 +208,7 @@
 							placeholder={store.plan.units === 'imperial' ? "14'-6\"" : '4.4m'}
 						/>
 						<small class="field-hint mono">
-							{parsedDepth ? formatLength(parsedDepth, store.plan.units) : 'Invalid length'}
+							{parsedDepth ? formatLength(parsedDepth, store.plan.units) : t('quickRoom.invalidLength')}
 						</small>
 					</label>
 				</div>
@@ -211,7 +216,7 @@
 				{#if shape === 'l_shape'}
 					<div class="field-row">
 						<label class="field">
-							<span>Cutout Width</span>
+							<span>{t('quickRoom.cutoutWidth')}</span>
 							<input
 								type="text"
 								class="mono"
@@ -219,12 +224,12 @@
 								placeholder={store.plan.units === 'imperial' ? "7'-0\"" : '2.2m'}
 							/>
 							<small class="field-hint mono">
-								{parsedCutW ? formatLength(parsedCutW, store.plan.units) : 'Invalid length'}
+								{parsedCutW ? formatLength(parsedCutW, store.plan.units) : t('quickRoom.invalidLength')}
 							</small>
 						</label>
 
 						<label class="field">
-							<span>Cutout Depth</span>
+							<span>{t('quickRoom.cutoutDepth')}</span>
 							<input
 								type="text"
 								class="mono"
@@ -232,7 +237,7 @@
 								placeholder={store.plan.units === 'imperial' ? "6'-0\"" : '1.8m'}
 							/>
 							<small class="field-hint mono">
-								{parsedCutD ? formatLength(parsedCutD, store.plan.units) : 'Invalid length'}
+								{parsedCutD ? formatLength(parsedCutD, store.plan.units) : t('quickRoom.invalidLength')}
 							</small>
 						</label>
 					</div>
@@ -240,18 +245,18 @@
 
 				<div class="option-grid">
 					<div class="option-group">
-						<span class="group-label">Wall Type</span>
-						<select class="type-select" aria-label="Wall type" bind:value={wallTypeId}>
-							{#each store.plan.wallTypes ?? [] as t (t.id)}
-								<option value={t.id}>
-									{t.name} · {t.exterior ? 'Exterior' : 'Interior'} · {formatLength(t.thickness, store.plan.units)}
+						<span class="group-label">{t('quickRoom.wallType')}</span>
+						<select class="type-select" aria-label={t('quickRoom.wallType')} bind:value={wallTypeId}>
+							{#each store.plan.wallTypes ?? [] as wt (wt.id)}
+								<option value={wt.id}>
+									{wt.name} · {wt.exterior ? t('quickRoom.exterior') : t('quickRoom.interior')} · {formatLength(wt.thickness, store.plan.units)}
 								</option>
 							{/each}
 						</select>
 					</div>
 
 					<div class="option-group">
-						<span class="group-label">Placement</span>
+						<span class="group-label">{t('quickRoom.placement')}</span>
 						<div class="seg-row">
 							<button
 								type="button"
@@ -259,7 +264,7 @@
 								class:active={!replaceExisting}
 								onclick={() => (replaceExisting = false)}
 							>
-								Add To Plan
+								{t('quickRoom.addToPlan')}
 							</button>
 							<button
 								type="button"
@@ -267,16 +272,16 @@
 								class:active={replaceExisting}
 								onclick={() => (replaceExisting = true)}
 							>
-								Replace Plan
+								{t('quickRoom.replacePlan')}
 							</button>
 						</div>
 					</div>
 				</div>
 
 				<div class="preview-strip">
-					<span class="preview-label">Estimated Interior Area</span>
+					<span class="preview-label">{t('quickRoom.estimatedArea')}</span>
 					<span class="preview-val mono">
-						{previewAreaSqM ? formatArea(previewAreaSqM, store.plan.units) : '—'}
+						{previewAreaSqM ? formatAreaLocalized(previewAreaSqM, store.plan.units) : '—'}
 					</span>
 				</div>
 
@@ -285,9 +290,9 @@
 				{/if}
 
 				<div class="modal-footer">
-					<button type="button" class="btn btn-sm" onclick={onClose}>Cancel</button>
+					<button type="button" class="btn btn-sm" onclick={onClose}>{t('common.cancel')}</button>
 					<button type="submit" class="btn btn-primary btn-sm">
-						{replaceExisting ? 'Replace Plan with Room' : 'Add Room to Plan'}
+						{replaceExisting ? t('quickRoom.submitReplace') : t('quickRoom.submitAdd')}
 					</button>
 				</div>
 			</form>

@@ -10,6 +10,7 @@
 	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
 	import type { FloorPlan } from '#lib/cad/types.js';
 	import { formatArea, formatLength, metersToFeet } from '#lib/cad/units.js';
+	import { t, tTemplateCategory, tTemplateName, tTemplateSubtitle } from '#lib/i18n/index.svelte.js';
 
 	interface CatalogEntry {
 		id: string;
@@ -250,24 +251,21 @@
 		<section class="catalog-hero">
 			<div class="hero-row">
 					<div class="hero-copy">
-						<h1>Editable Architectural Floor Plan Templates</h1>
+						<h1>{t('templatesPage.title')}</h1>
 						<p class="lead">
-							Open any US floor plan template free in 2D and 3D with no signup. Unlock clean
-							true-to-scale vector PDF, AutoCAD <span class="mono">.DXF</span>, and 3D
-							<span class="mono">.OBJ</span> exports with a one-time license from
-							<span class="mono">$9</span>. AGPL-3.0 open source.
+							{t('templatesPage.lead')}
 						</p>
 					</div>
 				<div class="hero-actions">
-					<a href="/studio?template=blank" class="btn">Start Blank Grid</a>
-					<a href="/studio" class="btn btn-primary">Launch Studio</a>
+					<a href="/studio?template=blank" class="btn">{t('templatesPage.startBlank')}</a>
+					<a href="/studio" class="btn btn-primary">{t('templatesPage.launchStudio')}</a>
 				</div>
 			</div>
 		</section>
 
 		<!-- FILTER & SEARCH BAR -->
-		<section class="controls-bar" aria-label="Filter templates">
-			<div class="category-tabs" role="tablist" aria-label="Template categories">
+		<section class="controls-bar" aria-label={t('templatesPage.filterAria')}>
+			<div class="category-tabs" role="tablist" aria-label={t('templatesPage.categoriesAria')}>
 				{#each availableCategories as category}
 					<button
 						type="button"
@@ -277,29 +275,29 @@
 						class:active={selectedCategory === category}
 						onclick={() => (selectedCategory = category)}
 					>
-						<span>{category}</span>
+						<span>{category === 'All' ? t('common.all') : tTemplateCategory(category)}</span>
 						<span class="mono cat-count">{categoryCounts[category] ?? 0}</span>
 					</button>
 				{/each}
 			</div>
 
 			<div class="search-wrap">
-				<label class="sr-only" for="template-search">Search floor plan templates</label>
+				<label class="sr-only" for="template-search">{t('templatesPage.searchLabel')}</label>
 				<input
 					id="template-search"
 					type="search"
 					class="search-input"
-					placeholder="Search plans, rooms, ADU, garage, duplex..."
+					placeholder={t('templatesPage.searchPh')}
 					bind:value={searchQuery}
 				/>
 				{#if searchQuery.trim()}
 					<button
 						type="button"
 						class="search-clear"
-						aria-label="Clear search"
+						aria-label={t('templatesPage.clear')}
 						onclick={() => (searchQuery = '')}
 					>
-						Clear
+						{t('templatesPage.clear')}
 					</button>
 				{/if}
 			</div>
@@ -308,26 +306,25 @@
 		<!-- RESULTS SUMMARY -->
 		<div class="results-meta mono">
 			<span>
-				Showing {filteredEntries.length} of {catalogEntries.length} templates
-				{#if selectedCategory !== 'All'}· {selectedCategory}{/if}
+				{t('templatesPage.showingCount', { shown: filteredEntries.length, total: catalogEntries.length })}
+				{#if selectedCategory !== 'All'}· {tTemplateCategory(selectedCategory)}{/if}
 				{#if searchQuery.trim()}· "{searchQuery.trim()}"{/if}
 			</span>
 			{#if selectedCategory !== 'All' || searchQuery.trim()}
-				<button type="button" class="reset-link" onclick={resetFilters}>Reset filters</button>
+				<button type="button" class="reset-link" onclick={resetFilters}>{t('templatesPage.resetFilters')}</button>
 			{/if}
 		</div>
 
 		<!-- TEMPLATE GRID -->
 		{#if filteredEntries.length === 0}
 			<div class="empty-state">
-				<h2>No matching templates</h2>
+				<h2>{t('templatesPage.noMatchTitle')}</h2>
 				<p>
-					Try a broader search term or start from an empty drafting sheet dimensioned to your exact
-					lot or room measurements.
+					{t('templatesPage.noMatchBody')}
 				</p>
 				<div class="empty-actions">
-					<button type="button" class="btn" onclick={resetFilters}>Show All Templates</button>
-					<a href="/studio?template=blank" class="btn btn-primary">Open Blank Grid</a>
+					<button type="button" class="btn" onclick={resetFilters}>{t('templatesPage.showAll')}</button>
+					<a href="/studio?template=blank" class="btn btn-primary">{t('templatesPage.openBlankGrid')}</a>
 				</div>
 			</div>
 		{:else}
@@ -352,46 +349,46 @@
 									{/each}
 								</div>
 							{:else if entry.isBasementOnly}
-								<div class="level-badge mono">B1 · Basement</div>
+								<div class="level-badge mono">{t('templatesPage.basementBadge')}</div>
 							{/if}
 						</div>
 
 						<div class="card-body">
 							<div class="card-head">
-								<h2 class="card-title">{entry.name}</h2>
-								<span class="cat-badge">{entry.category}</span>
+								<h2 class="card-title">{tTemplateName(entry.id, entry.name)}</h2>
+								<span class="cat-badge">{tTemplateCategory(entry.category)}</span>
 							</div>
-							<p class="card-desc">{entry.subtitle}</p>
+							<p class="card-desc">{tTemplateSubtitle(entry.id, entry.subtitle)}</p>
 
 							<dl class="spec-bar mono" aria-label="Plan specifications">
 								<div class="spec-item">
-									<dt>Footprint</dt>
+									<dt>{t('templatesPage.footprint')}</dt>
 									<dd>{entry.footprintLabel}</dd>
 								</div>
 								<div class="spec-item">
-									<dt>Area</dt>
+									<dt>{t('templatesPage.area')}</dt>
 									<dd>{entry.areaLabel}</dd>
 								</div>
 								<div class="spec-item">
-									<dt>Floors</dt>
+									<dt>{t('templatesPage.floors')}</dt>
 									<dd>{entry.floorCount}</dd>
 								</div>
 								<div class="spec-item">
-									<dt>Wall Run</dt>
+									<dt>{t('templatesPage.wallRun')}</dt>
 									<dd>{entry.wallRunLf} LF</dd>
 								</div>
 								<div class="spec-item">
-									<dt>Rooms</dt>
+									<dt>{t('templatesPage.rooms')}</dt>
 									<dd>{entry.roomCount}</dd>
 								</div>
 							</dl>
 
 								<div class="card-actions">
 									<a href="/studio?template={entry.id}" class="btn btn-primary btn-sm">
-										Open in Studio
+										{t('templatesPage.openInStudio')}
 									</a>
 									<a href="/studio?template={entry.id}&view=3d" class="btn btn-sm">
-										Inspect 3D
+										{t('templatesPage.inspect3d')}
 									</a>
 									{#if TEMPLATE_GUIDE_URLS[entry.id]}
 										<a href={TEMPLATE_GUIDE_URLS[entry.id]} class="guide-link">

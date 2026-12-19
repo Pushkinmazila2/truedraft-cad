@@ -1,0 +1,10 @@
+.git
+.github
+.svelte-kit
+.wrangler
+node_modules
+dist
+build
+docs
+*.log
+.DS_Store

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { ArchitecturalScale, SheetSize } from '#lib/cad/types.js';
-	import { formatArea, formatLength } from '#lib/cad/units.js';
+	import { formatLength } from '#lib/cad/units.js';
 	import { compilePlanToSvg } from '#lib/exporters/svg.js';
+	import { formatAreaLocalized, t, tFloorMaterial } from '#lib/i18n/index.svelte.js';
 	import type { StudioStore } from './store.svelte.js';
 
 	interface Props {
@@ -44,10 +45,10 @@
 	{#if !isUnlocked}
 			<div class="unlock-banner">
 					<span class="unlock-copy">
-						<strong>Watermarked Blueprint Preview</strong> · Unlock clean true-to-scale PDF, AutoCAD .DXF, 3D .OBJ &amp; 4K PNG ($9 one-time)
+						<strong>{t('blueprint.watermarkTitle')}</strong> · {t('blueprint.watermarkBody')}
 					</span>
 				<button type="button" class="cobalt-btn" onclick={onOpenExportModal}>
-					Download Clean Blueprint
+					{t('blueprint.downloadClean')}
 				</button>
 			</div>
 	{/if}
@@ -60,21 +61,21 @@
 					class:active={activeSheet === 'a1'}
 					onclick={() => (activeSheet = 'a1')}
 				>
-					Sheet A1.0 · Floor Plan
+					{t('blueprint.sheetA1')}
 				</button>
 				<button
 					type="button"
 					class:active={activeSheet === 'a2'}
 					onclick={() => (activeSheet = 'a2')}
 				>
-					Sheet A2.0 · Room &amp; Material Takeoff
+					{t('blueprint.sheetA2')}
 				</button>
 			</div>
 		</div>
 
 		<div class="toolbar-group">
 			<label class="ctrl-label">
-				<span>Sheet</span>
+				<span>{t('blueprint.sheet')}</span>
 				<select
 					value={store.plan.sheetSize}
 					onchange={(e) =>
@@ -87,7 +88,7 @@
 			</label>
 
 			<label class="ctrl-label">
-				<span>Scale</span>
+				<span>{t('blueprint.scale')}</span>
 				<select
 					value={store.plan.scale}
 					onchange={(e) =>
@@ -101,7 +102,7 @@
 
 			{#if isUnlocked}
 				<button type="button" class="cobalt-btn" onclick={onOpenExportModal}>
-					Download Blueprint
+					{t('blueprint.download')}
 				</button>
 			{/if}
 		</div>
@@ -115,7 +116,7 @@
 		{:else}
 			<div class="sheet-card a2-card">
 				{#if !isUnlocked}
-					<div class="a2-watermark" aria-hidden="true">TRUEDRAFT CAD · PREVIEW</div>
+					<div class="a2-watermark" aria-hidden="true">{t('blueprint.watermarkStamp')}</div>
 				{/if}
 
 				<div class="a2-frame">
@@ -123,74 +124,74 @@
 						<div>
 							<h2 class="a2-title">{store.plan.name}</h2>
 							<p class="a2-sub">
-								{store.plan.projectMeta.address || 'Project Site'} · Scale {store.plan.scale} ·
+								{store.plan.projectMeta.address || t('blueprint.projectSite')} · {t('blueprint.scalePrefix')} {store.plan.scale} ·
 								{store.plan.projectMeta.date || new Date().toISOString().slice(0, 10)}
 							</p>
 						</div>
 						<div class="a2-sheet-box">
-							<span class="sheet-label">SHEET</span>
+							<span class="sheet-label">{t('blueprint.sheetBoxLabel')}</span>
 							<span class="sheet-num">A2.0</span>
 						</div>
 					</header>
 
 					<section class="a2-metrics">
 						<div class="metric-cell">
-							<span class="m-label">Net Floor Area</span>
-							<span class="m-val">{formatArea(takeoff.totalNetAreaSqM, store.plan.units)}</span>
+							<span class="m-label">{t('blueprint.netFloorArea')}</span>
+							<span class="m-val">{formatAreaLocalized(takeoff.totalNetAreaSqM, store.plan.units)}</span>
 						</div>
 						<div class="metric-cell">
-							<span class="m-label">Gross Area</span>
-							<span class="m-val">{formatArea(takeoff.totalGrossAreaSqM, store.plan.units)}</span>
+							<span class="m-label">{t('blueprint.grossArea')}</span>
+							<span class="m-val">{formatAreaLocalized(takeoff.totalGrossAreaSqM, store.plan.units)}</span>
 						</div>
 						<div class="metric-cell">
-							<span class="m-label">Exterior Walls</span>
+							<span class="m-label">{t('blueprint.exteriorWalls')}</span>
 							<span class="m-val">{formatLength(takeoff.exteriorWallLengthM, store.plan.units)}</span>
 						</div>
 						<div class="metric-cell">
-							<span class="m-label">Interior Walls</span>
+							<span class="m-label">{t('blueprint.interiorWalls')}</span>
 							<span class="m-val">{formatLength(takeoff.interiorWallLengthM, store.plan.units)}</span>
 						</div>
 						<div class="metric-cell">
-							<span class="m-label">Drywall (4×8 Sheets)</span>
-							<span class="m-val">{takeoff.drywallSheets4x8} sheets</span>
+							<span class="m-label">{t('blueprint.drywall')}</span>
+							<span class="m-val">{t('blueprint.sheetsUnit', { count: takeoff.drywallSheets4x8 })}</span>
 						</div>
 						<div class="metric-cell">
-							<span class="m-label">Paint (2 Coats)</span>
-							<span class="m-val">{takeoff.paintGallonsTwoCoats} gal</span>
+							<span class="m-label">{t('blueprint.paint')}</span>
+							<span class="m-val">{t('blueprint.galUnit', { count: takeoff.paintGallonsTwoCoats })}</span>
 						</div>
 						<div class="metric-cell">
-							<span class="m-label">Baseboard Trim</span>
+							<span class="m-label">{t('blueprint.baseboard')}</span>
 							<span class="m-val">{formatLength(takeoff.baseboardLengthM, store.plan.units)}</span>
 						</div>
 						<div class="metric-cell">
-							<span class="m-label">Flooring (+10% Waste)</span>
-							<span class="m-val">{formatArea(takeoff.flooringSqMWithWaste, store.plan.units)}</span>
+							<span class="m-label">{t('blueprint.flooring')}</span>
+							<span class="m-val">{formatAreaLocalized(takeoff.flooringSqMWithWaste, store.plan.units)}</span>
 						</div>
 					</section>
 
 					<div class="a2-tables">
 						<section class="sched-block">
-							<h3>Room Area &amp; Perimeter Schedule</h3>
+							<h3>{t('blueprint.roomSchedule')}</h3>
 							<table>
 								<thead>
 									<tr>
-										<th>Room Name</th>
-										<th>Finish</th>
-										<th class="num">Area</th>
-										<th class="num">Perimeter</th>
+										<th>{t('blueprint.roomName')}</th>
+										<th>{t('blueprint.finish')}</th>
+										<th class="num">{t('blueprint.area')}</th>
+										<th class="num">{t('blueprint.perimeter')}</th>
 									</tr>
 								</thead>
 								<tbody>
 									{#if store.computed.rooms.length === 0}
 										<tr>
-											<td colspan="4" class="empty">Draw closed walls to auto-detect rooms.</td>
+											<td colspan="4" class="empty">{t('blueprint.noRooms')}</td>
 										</tr>
 									{:else}
 										{#each store.computed.rooms as room}
 											<tr>
 												<td class="strong">{room.name}</td>
-												<td class="cap">{room.floorMaterial}</td>
-												<td class="num mono">{formatArea(room.areaSqM, store.plan.units)}</td>
+												<td class="cap">{tFloorMaterial(room.floorMaterial)}</td>
+												<td class="num mono">{formatAreaLocalized(room.areaSqM, store.plan.units)}</td>
 												<td class="num mono">{formatLength(room.perimeterM, store.plan.units)}</td>
 											</tr>
 										{/each}
@@ -201,20 +202,20 @@
 
 						<div class="a2-split-cols">
 							<section class="sched-block">
-								<h3>Door Schedule ({takeoff.doorSchedule.length})</h3>
+								<h3>{t('blueprint.doorSchedule', { count: takeoff.doorSchedule.length })}</h3>
 								<table>
 									<thead>
 										<tr>
-											<th>Tag</th>
-											<th>Type</th>
-											<th class="num">Width</th>
-											<th class="num">Height</th>
+											<th>{t('blueprint.tag')}</th>
+											<th>{t('blueprint.type')}</th>
+											<th class="num">{t('blueprint.width')}</th>
+											<th class="num">{t('blueprint.height')}</th>
 										</tr>
 									</thead>
 									<tbody>
 										{#if takeoff.doorSchedule.length === 0}
 											<tr>
-												<td colspan="4" class="empty">No doors placed.</td>
+												<td colspan="4" class="empty">{t('blueprint.noDoors')}</td>
 											</tr>
 										{:else}
 											{#each takeoff.doorSchedule as item}
@@ -231,21 +232,21 @@
 							</section>
 
 							<section class="sched-block">
-								<h3>Window Schedule ({takeoff.windowSchedule.length})</h3>
+								<h3>{t('blueprint.windowSchedule', { count: takeoff.windowSchedule.length })}</h3>
 								<table>
 									<thead>
 										<tr>
-											<th>Tag</th>
-											<th>Type</th>
-											<th class="num">Width</th>
-											<th class="num">Height</th>
-											<th class="num">Sill</th>
+											<th>{t('blueprint.tag')}</th>
+											<th>{t('blueprint.type')}</th>
+											<th class="num">{t('blueprint.width')}</th>
+											<th class="num">{t('blueprint.height')}</th>
+											<th class="num">{t('blueprint.sill')}</th>
 										</tr>
 									</thead>
 									<tbody>
 										{#if takeoff.windowSchedule.length === 0}
 											<tr>
-												<td colspan="5" class="empty">No windows placed.</td>
+												<td colspan="5" class="empty">{t('blueprint.noWindows')}</td>
 											</tr>
 										{:else}
 											{#each takeoff.windowSchedule as item}

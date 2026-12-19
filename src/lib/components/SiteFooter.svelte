@@ -1,22 +1,25 @@
+<script lang="ts">
+	import { t } from '#lib/i18n/index.svelte.js';
+</script>
+
 <footer class="td-footer">
 	<div class="td-container">
 		<div class="td-footer-grid">
 				<div class="td-footer-brand">
 					<div class="td-footer-title">TrueDraft CAD</div>
 					<p class="td-footer-desc">
-						Open-source browser 2D/3D floor plan CAD, sketch-to-CAD tracing, and true-to-scale
-						architectural blueprint &amp; AutoCAD DXF drafting studio.
+						{t('footer.desc')}
 					</p>
 				</div>
 
 						<div class="td-footer-col">
-							<div class="td-footer-head">Product</div>
-							<a href="/studio">Open CAD Studio</a>
-							<a href="/templates">Floor Plan Templates</a>
-							<a href="/studio?template=craftsman-2br">2-Bed Craftsman Demo</a>
-							<a href="/studio?template=kitchen-remodel">Kitchen Remodel Demo</a>
-							<a href="/pricing">One-Time Pricing</a>
-								<div class="td-footer-head td-footer-subhead">Compare</div>
+							<div class="td-footer-head">{t('footer.product')}</div>
+							<a href="/studio">{t('footer.openStudio')}</a>
+							<a href="/templates">{t('footer.floorPlanTemplates')}</a>
+							<a href="/studio?template=craftsman-2br">{t('footer.craftsmanDemo')}</a>
+							<a href="/studio?template=kitchen-remodel">{t('footer.kitchenDemo')}</a>
+							<a href="/pricing">{t('footer.oneTimePricing')}</a>
+								<div class="td-footer-head td-footer-subhead">{t('footer.compare')}</div>
 								<a href="/roomsketcher-alternative">RoomSketcher Alternative</a>
 								<a href="/chief-architect-alternative">Chief Architect Alternative</a>
 								<a href="/floorplanner-alternative">Floorplanner Alternative</a>
@@ -28,7 +31,7 @@
 						</div>
 
 				<div class="td-footer-col">
-					<div class="td-footer-head">Workflows &amp; Tools</div>
+					<div class="td-footer-head">{t('footer.workflows')}</div>
 					<a href="/free-blueprint-maker">Free Online Blueprint Maker</a>
 					<a href="/3d-house-plan-maker">3D House Plan Maker</a>
 						<a href="/sketch-to-cad">Sketch &amp; Photo to CAD</a>
@@ -55,31 +58,27 @@
 				</div>
 
 			<div class="td-footer-col">
-				<div class="td-footer-head">Transparency</div>
-				<a href="/about">About TrueDraft CAD</a>
-				<a href="/open-source">Open Source (AGPL-3.0)</a>
-				<a href="/refunds">14-Day Refund Guarantee</a>
-				<a href="/account">Account &amp; License Keys</a>
-				<a href="/legal">Terms, Privacy &amp; Notice</a>
+				<div class="td-footer-head">{t('footer.transparency')}</div>
+				<a href="/about">{t('footer.about')}</a>
+				<a href="/open-source">{t('footer.openSource')}</a>
+				<a href="/refunds">{t('footer.refundGuarantee')}</a>
+				<a href="/account">{t('footer.accountKeys')}</a>
+				<a href="/legal">{t('footer.legal')}</a>
 			</div>
 
 			<div class="td-footer-col">
-				<div class="td-footer-head">Support</div>
+				<div class="td-footer-head">{t('footer.support')}</div>
 				<a href="mailto:anders@truedraftcad.com">anders@truedraftcad.com</a>
 				<a href="tel:+12563776675">+1 (256) 377-6675</a>
-				<span class="td-footer-note">United States · Direct Support</span>
+				<span class="td-footer-note">{t('footer.supportRegion')}</span>
 			</div>
 		</div>
 
 		<div class="td-footer-bottom">
 			<p class="td-disclaimer">
-				<strong>Conceptual Drafting Notice:</strong> TrueDraft CAD generates scaled architectural
-				floor plans, CAD files, and material estimates for space planning, renovation design, and
-				contractor communication. Verify all measurements on site before construction. Building
-				permit submissions in your jurisdiction may require review and a stamp from a licensed
-				architect or structural engineer.
+				<strong>{t('footer.disclaimerTitle')}</strong> {t('footer.disclaimerBody')}
 			</p>
-			<div class="td-copyright mono">© 2026 TrueDraft CAD · AGPL-3.0 Open Source</div>
+			<div class="td-copyright mono">{t('footer.copyright')}</div>
 		</div>
 	</div>
 </footer>

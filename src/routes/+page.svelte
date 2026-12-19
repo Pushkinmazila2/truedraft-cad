@@ -10,6 +10,7 @@
 		trackEvent
 	} from '#lib/analytics.js';
 	import { applyPromoCents, readStoredPromoOffer } from '#lib/promo.js';
+	import { t } from '#lib/i18n/index.svelte.js';
 	import { onMount } from 'svelte';
 
 	interface HeroVariant {
@@ -338,34 +339,46 @@
 		<div class="td-container hero-grid">
 			<div class="hero-copy">
 				<h1>
-					{#each hero.headlineLines as line, idx}
-						{#if idx > 0}<br />{/if}{line}
-					{/each}
+					{#if activeCampaign === 'default'}
+						{t('home.heroLine1')}<br />{t('home.heroLine2')}<br />{t('home.heroLine3')}
+					{:else}
+						{#each hero.headlineLines as line, idx}
+							{#if idx > 0}<br />{/if}{line}
+						{/each}
+					{/if}
 				</h1>
 				<p class="hero-sub">
-					{hero.subcopy}
+					{activeCampaign === 'default' ? t('home.heroSub') : hero.subcopy}
 				</p>
 
 				<div class="hero-actions">
-					<a href={hero.primaryHref} class="btn btn-primary btn-lg">{hero.primaryLabel}</a>
-					<a href={hero.secondaryHref} class="btn btn-lg">{hero.secondaryLabel}</a>
+					<a href={hero.primaryHref} class="btn btn-primary btn-lg">{activeCampaign === 'default' ? t('home.heroPrimary') : hero.primaryLabel}</a>
+					<a href={hero.secondaryHref} class="btn btn-lg">{activeCampaign === 'default' ? t('home.heroSecondary') : hero.secondaryLabel}</a>
 				</div>
 
 				<div class="hero-proof">
-						<span>Zero signup to draw</span>
+						<span>{t('home.proof1')}</span>
 						<span class="dot">·</span>
-							<span>Clean PDF, AutoCAD .DXF &amp; 3D .OBJ from $9 once</span>
+							<span>{t('home.proof2')}</span>
 						<span class="dot">·</span>
-						<span>14-day easy refunds</span>
+						<span>{t('home.proof3')}</span>
 						<span class="dot">·</span>
-						<span>AGPL-3.0 Open Source</span>
+						<span>{t('home.proof4')}</span>
 				</div>
 
 				<div class="quick-links">
-					<span class="quick-label mono">Try instant demo:</span>
-					{#each hero.quickLinks as link}
-						<a href={link.href}>{link.label}</a>
-					{/each}
+					<span class="quick-label mono">{t('home.tryInstantDemo')}</span>
+					{#if activeCampaign === 'default'}
+						<a href="/studio?template=two-story-house-1840">{t('home.demo2Story')}</a>
+						<a href="/studio?template=craftsman-2br">{t('home.demoCraftsman')}</a>
+						<a href="/studio?template=garage-conversion-adu">{t('home.demoGarageAdu')}</a>
+						<a href="/studio?template=kitchen-remodel">{t('home.demoKitchen')}</a>
+						<a href="/studio?template=primary-bath">{t('home.demoBath')}</a>
+					{:else}
+						{#each hero.quickLinks as link}
+							<a href={link.href}>{link.label}</a>
+						{/each}
+					{/if}
 				</div>
 			</div>
 
@@ -381,7 +394,7 @@
 								class:active={heroPreviewMode === 'split'}
 								onclick={() => (heroPreviewMode = 'split')}
 							>
-								Live 2D + 3D Studio
+								{t('home.tabSplit')}
 							</button>
 							<button
 								type="button"
@@ -391,7 +404,7 @@
 								class:active={heroPreviewMode === 'blueprint'}
 								onclick={() => (heroPreviewMode = 'blueprint')}
 							>
-								Blueprint Sheet A1.0
+								{t('home.tabBlueprint')}
 							</button>
 						</div>
 							<span class="mono bp-scale">

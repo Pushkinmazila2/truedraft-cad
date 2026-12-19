@@ -4,8 +4,9 @@
 	import type { Opening, RoomOverride, Wall } from '#lib/cad/types.js';
 	import { feetToMeters, metersToFeet, parseLength } from '#lib/cad/units.js';
 	import { captureAttribution, getSessionId, trackBeginCheckout, trackEvent } from '#lib/analytics.js';
-		import { applyPromoCents, formatUsdCents, readStoredPromoOffer } from '#lib/promo.js';
-		import type { StudioStore } from './store.svelte.js';
+	import { applyPromoCents, formatUsdCents, readStoredPromoOffer } from '#lib/promo.js';
+	import { t } from '#lib/i18n/index.svelte.js';
+	import type { StudioStore } from './store.svelte.js';
 
 		interface Props {
 			store: StudioStore;
@@ -452,7 +453,7 @@
 
 		store.setTool('calibrate');
 		store.showToast(
-			'Click two ends of any known wall on your image to calibrate true scale.',
+			t('traceModal.toastCalibrate'),
 			'info',
 			5200
 		);
@@ -490,13 +491,13 @@
 					});
 				const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
 				if (!res.ok || !data.url) {
-					errorMsg = data.error || 'Could not start Stripe checkout. Please try again.';
+					errorMsg = data.error || t('traceModal.errCheckout');
 					checkoutBusyTier = null;
 					return;
 				}
 				window.location.href = data.url;
 			} catch {
-				errorMsg = 'Network error starting checkout. Please try again.';
+				errorMsg = t('traceModal.errCheckoutNet');
 				checkoutBusyTier = null;
 			}
 		}
@@ -512,7 +513,7 @@
 						e.preventDefault();
 						trackEvent('ai_trace_paste', { meta: { type: file.type } });
 						void processImageFile(file);
-						store.showToast('Pasted floor plan screenshot from clipboard.', 'info', 2600);
+						store.showToast(t('traceModal.toastPasted'), 'info', 2600);
 					}
 					return;
 				}
@@ -542,15 +543,15 @@
 		>
 			<div class="modal-header">
 				<div>
-					<h2 id="trace-modal-title">Trace Sketch, Photo, or PDF Plan</h2>
+					<h2 id="trace-modal-title">{t('traceModal.title')}</h2>
 					<p class="modal-sub">
-						Upload a hand sketch, blueprint photo, screenshot, or PDF floor plan to auto-trace CAD walls or place as a calibrated underlay.
+						{t('traceModal.subtitle')}
 					</p>
 				</div>
 				<button
 					type="button"
 					class="icon-close"
-					aria-label="Close"
+					aria-label={t('common.close')}
 					disabled={tracing}
 					onclick={onClose}
 				>
@@ -564,7 +565,7 @@
 					{#if !store.license.licensed && freeTraceUsed && !quotaExceeded}
 						<div class="free-used-banner">
 									<div class="free-used-copy">
-											<strong>Daily free AI traces used (2/2)</strong>: Unlock 5 AI traces + clean PDF, AutoCAD .DXF, 3D .OBJ &amp; 3D-Print .STL exports for this plan ({singlePriceLabel} once) or unlimited projects &amp; 25 traces ({proPriceLabel} lifetime). Manual scale underlay remains free below.
+											<strong>{t('traceModal.freeUsedTitle')}</strong>: {t('traceModal.freeUsedBody', { singlePrice: singlePriceLabel, proPrice: proPriceLabel })}
 									</div>
 							<div class="quota-checkout-row">
 								{#if preferProTraceCta}
@@ -574,7 +575,7 @@
 										disabled={checkoutBusyTier !== null}
 										onclick={() => startTraceCheckout('pro', 29)}
 									>
-										{checkoutBusyTier === 'pro' ? 'Redirecting…' : `Pro Lifetime · 25 Traces (${proPriceLabel})`}
+										{checkoutBusyTier === 'pro' ? t('traceModal.redirecting') : t('traceModal.proCta', { price: proPriceLabel })}
 									</button>
 									<button
 										type="button"
@@ -582,7 +583,7 @@
 										disabled={checkoutBusyTier !== null}
 										onclick={() => startTraceCheckout('single', 9)}
 									>
-										{checkoutBusyTier === 'single' ? 'Redirecting…' : `Single Project · 5 Traces (${singlePriceLabel})`}
+										{checkoutBusyTier === 'single' ? t('traceModal.redirecting') : t('traceModal.singleCta', { price: singlePriceLabel })}
 									</button>
 								{:else}
 									<button
@@ -591,7 +592,7 @@
 										disabled={checkoutBusyTier !== null}
 										onclick={() => startTraceCheckout('single', 9)}
 									>
-										{checkoutBusyTier === 'single' ? 'Redirecting…' : `Single Project · 5 Traces (${singlePriceLabel})`}
+										{checkoutBusyTier === 'single' ? t('traceModal.redirecting') : t('traceModal.singleCta', { price: singlePriceLabel })}
 									</button>
 									<button
 										type="button"
@@ -599,7 +600,7 @@
 										disabled={checkoutBusyTier !== null}
 										onclick={() => startTraceCheckout('pro', 29)}
 									>
-										{checkoutBusyTier === 'pro' ? 'Redirecting…' : `Pro Lifetime · 25 Traces (${proPriceLabel})`}
+										{checkoutBusyTier === 'pro' ? t('traceModal.redirecting') : t('traceModal.proCta', { price: proPriceLabel })}
 									</button>
 								{/if}
 							</div>
@@ -634,11 +635,11 @@
 							<circle cx="11.5" cy="11.5" r="1.75" fill="currentColor" />
 						</svg>
 						{#if pdfRendering}
-							<div class="drop-title">Rendering PDF floor plan…</div>
-							<div class="drop-hint">Converting sheet to high-resolution drafting image locally in your browser</div>
+							<div class="drop-title">{t('traceModal.pdfRendering')}</div>
+							<div class="drop-hint">{t('traceModal.pdfRenderingHint')}</div>
 						{:else}
-							<div class="drop-title">Drop, browse, or paste (Ctrl+V / ⌘V) a floor plan</div>
-							<div class="drop-hint">Sketches, photos, screenshots &amp; PDF floor plans (PNG, JPG, WebP, PDF · Ctrl+V / ⌘V)</div>
+							<div class="drop-title">{t('traceModal.dropTitle')}</div>
+							<div class="drop-hint">{t('traceModal.dropHint')}</div>
 						{/if}
 					</div>
 				{:else}
@@ -646,7 +647,7 @@
 						{#if pdfNumPages > 1}
 							<div class="pdf-pager">
 								<span class="pdf-pager-label mono">
-									Page {pdfPageNum} of {pdfNumPages}{#if pdfRendering} · Rendering…{/if}
+									{t('traceModal.pageOf', { page: pdfPageNum, total: pdfNumPages })}{#if pdfRendering}{t('traceModal.renderingShort')}{/if}
 								</span>
 								<div class="pdf-pager-actions">
 									<button
@@ -655,7 +656,7 @@
 										disabled={tracing || pdfRendering || pdfPageNum <= 1}
 										onclick={() => void renderPdfPage(pdfPageNum - 1)}
 									>
-										Prev
+										{t('traceModal.prev')}
 									</button>
 									<button
 										type="button"
@@ -663,12 +664,12 @@
 										disabled={tracing || pdfRendering || pdfPageNum >= pdfNumPages}
 										onclick={() => void renderPdfPage(pdfPageNum + 1)}
 									>
-										Next
+										{t('traceModal.next')}
 									</button>
 								</div>
 							</div>
 						{/if}
-						<img src={imageDataUrl} alt="Uploaded floor plan preview" />
+						<img src={imageDataUrl} alt={t('traceModal.previewAlt')} />
 						<div class="preview-bar">
 							<span class="mono">{imageName} ({imageWidthPx}×{imageHeightPx}px)</span>
 							<button
@@ -677,7 +678,7 @@
 								disabled={tracing || pdfRendering}
 								onclick={() => fileInputEl?.click()}
 							>
-								Change File
+								{t('traceModal.changeFile')}
 							</button>
 						</div>
 					</div>
@@ -686,7 +687,7 @@
 					{#if imageDataUrl}
 					<div class="controls-row">
 						<label class="field">
-							<span>Approximate Plan Width</span>
+							<span>{t('traceModal.approxWidth')}</span>
 							<input
 								type="text"
 								class="mono"
@@ -694,11 +695,11 @@
 								disabled={tracing}
 								placeholder={store.plan.units === 'metric' ? '11 m' : '36 ft'}
 							/>
-							<small class="field-hint">Used to scale walls accurately (you can recalibrate anytime).</small>
+							<small class="field-hint">{t('traceModal.approxWidthHint')}</small>
 						</label>
 
 						<div class="field">
-							<span>Target Plan</span>
+							<span>{t('traceModal.targetPlan')}</span>
 							<div class="seg-row">
 								<button
 									type="button"
@@ -707,7 +708,7 @@
 									disabled={tracing}
 									onclick={() => (replaceExisting = true)}
 								>
-									Replace Plan
+									{t('traceModal.replacePlan')}
 								</button>
 								<button
 									type="button"
@@ -716,16 +717,16 @@
 									disabled={tracing}
 									onclick={() => (replaceExisting = false)}
 								>
-									Add To Plan
+									{t('traceModal.addToPlan')}
 								</button>
 							</div>
 								<small class="field-hint">
 									{#if remainingAiTraces !== null}
-										{remainingAiTraces} AI {remainingAiTraces === 1 ? 'trace' : 'traces'} left on your license
+										{t('traceModal.tracesLeft', { count: remainingAiTraces })}
 									{:else if freeTraceUsed}
-										Daily free AI traces used (0/2 left today) · Manual scale underlay is free &amp; unlimited
+										{t('traceModal.freeUsedShort')}
 									{:else}
-										2 free AI traces/day included · Unlimited manual underlay
+										{t('traceModal.freeIncludedShort')}
 									{/if}
 								</small>
 						</div>
@@ -733,11 +734,11 @@
 					{:else}
 						<div class="empty-trace-note">
 							{#if remainingAiTraces !== null}
-								<strong>{remainingAiTraces} AI {remainingAiTraces === 1 ? 'trace' : 'traces'} left on your license</strong> · Auto-traces into editable 2D CAD walls &amp; live 3D cutaway.
+								<strong>{t('traceModal.tracesLeft', { count: remainingAiTraces })}</strong>
 							{:else if freeTraceUsed}
-								Daily free AI traces used (0/2 left today) · Upload any plan to place as a free unlimited scale underlay.
+								{t('traceModal.emptyFreeUsed')}
 							{:else}
-								<strong>2 free AI traces/day included</strong> · Zero signup · Auto-traces hand sketches, listing photos &amp; PDF plans into editable 2D walls &amp; live 3D.
+								{t('traceModal.emptyFreeIncluded')}
 							{/if}
 						</div>
 					{/if}
@@ -754,7 +755,7 @@
 											disabled={checkoutBusyTier !== null}
 											onclick={() => startTraceCheckout('pro', 29)}
 										>
-											{checkoutBusyTier === 'pro' ? 'Redirecting…' : `Pro Lifetime · Unlimited + 25 Traces (${proPriceLabel})`}
+											{checkoutBusyTier === 'pro' ? t('traceModal.redirecting') : t('traceModal.proQuotaCta', { price: proPriceLabel })}
 										</button>
 										<button
 											type="button"
@@ -762,7 +763,7 @@
 											disabled={checkoutBusyTier !== null}
 											onclick={() => startTraceCheckout('single', 9)}
 										>
-											{checkoutBusyTier === 'single' ? 'Redirecting…' : `Single Project · 5 Traces + PDF/DXF/STL (${singlePriceLabel})`}
+											{checkoutBusyTier === 'single' ? t('traceModal.redirecting') : t('traceModal.singleQuotaCta', { price: singlePriceLabel })}
 										</button>
 									{:else}
 										<button
@@ -771,7 +772,7 @@
 											disabled={checkoutBusyTier !== null}
 											onclick={() => startTraceCheckout('single', 9)}
 										>
-											{checkoutBusyTier === 'single' ? 'Redirecting…' : `Single Project · 5 Traces + PDF/DXF/STL (${singlePriceLabel})`}
+											{checkoutBusyTier === 'single' ? t('traceModal.redirecting') : t('traceModal.singleQuotaCta', { price: singlePriceLabel })}
 										</button>
 										<button
 											type="button"
@@ -779,11 +780,11 @@
 											disabled={checkoutBusyTier !== null}
 											onclick={() => startTraceCheckout('pro', 29)}
 										>
-											{checkoutBusyTier === 'pro' ? 'Redirecting…' : `Pro Lifetime · Unlimited + 25 Traces (${proPriceLabel})`}
+											{checkoutBusyTier === 'pro' ? t('traceModal.redirecting') : t('traceModal.proQuotaCta', { price: proPriceLabel })}
 										</button>
 									{/if}
 								</div>
-								<div class="quota-note">One-time payment via Stripe · 14-day money-back guarantee · Or use Place as Scale Underlay (free, unlimited).</div>
+								<div class="quota-note">{t('traceModal.quotaNote')}</div>
 							{/if}
 						</div>
 					{/if}
@@ -801,7 +802,7 @@
 										<path d="M2.5 13.5V4.5L8 2L13.5 4.5V13.5H2.5Z" stroke="currentColor" stroke-width="1.4" />
 										<path d="M2.5 8.5H9.5V13.5" stroke="currentColor" stroke-width="1.4" />
 									</svg>
-									<span>{tracing ? 'Tracing Walls & Openings (~10–20s)…' : 'AI Auto-Trace to Editable CAD Walls'}</span>
+									<span>{tracing ? t('traceModal.tracingBtn') : t('traceModal.autoTraceBtn')}</span>
 								</button>
 							{/if}
 
@@ -815,7 +816,7 @@
 								<path d="M2 12L14 12M4 10V12M8 9V12M12 10V12" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" />
 								<rect x="3" y="3" width="10" height="5" stroke="currentColor" stroke-width="1.4" />
 							</svg>
-							<span>Place as Scale Underlay (Free, Unlimited)</span>
+							<span>{t('traceModal.underlayBtn')}</span>
 						</button>
 						</div>
 						{/if}

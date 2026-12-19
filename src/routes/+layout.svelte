@@ -1,12 +1,18 @@
 <script lang="ts">
 	import '../app.css';
+	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { captureAttribution, trackEvent } from '#lib/analytics.js';
 	import { capturePromoFromUrl } from '#lib/promo.js';
+	import { initLocale } from '#lib/i18n/index.svelte.js';
 
 	let { children } = $props();
 
 	let lastTrackedPath = '';
+
+	onMount(() => {
+		initLocale();
+	});
 
 	function shouldTrackMarketingPath(pathname: string): boolean {
 		if (!pathname || pathname === '/') return false;

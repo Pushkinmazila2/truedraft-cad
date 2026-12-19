@@ -1,10 +1,13 @@
 <script lang="ts">
+	import LanguageSwitcher from './LanguageSwitcher.svelte';
+	import { t } from '#lib/i18n/index.svelte.js';
+
 	let { active = '' }: { active?: string } = $props();
 </script>
 
 <header class="td-header">
 	<div class="td-container td-header-inner">
-		<a href="/" class="td-brand" aria-label="TrueDraft CAD Home">
+		<a href="/" class="td-brand" aria-label={t('header.homeAria')}>
 			<svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
 				<rect width="32" height="32" fill="#111418" />
 				<path d="M7 25V7h18v4H11v14H7zm8-2v-8h10v8H15zm3-3h4v-2h-4v2z" fill="#ffffff" />
@@ -13,17 +16,18 @@
 			<span class="td-brand-name">TrueDraft CAD</span>
 		</a>
 
-				<nav class="td-nav" aria-label="Primary">
-					<a href="/studio" class="nav-desktop-only" class:active={active === 'studio'}>Studio</a>
-					<a href="/templates" class:active={active === 'templates'}>Templates</a>
-					<a href="/pricing" class:active={active === 'pricing'}>Pricing</a>
-					<a href="/open-source" class="nav-desktop-only" class:active={active === 'open-source'}>Open Source</a>
-						<a href="/refunds" class="nav-tablet-only" class:active={active === 'refunds'}>Refunds</a>
-					<a href="/account" class="nav-desktop-only" class:active={active === 'account'}>Account</a>
+				<nav class="td-nav" aria-label={t('header.navAria')}>
+					<a href="/studio" class="nav-desktop-only" class:active={active === 'studio'}>{t('header.studio')}</a>
+					<a href="/templates" class:active={active === 'templates'}>{t('header.templates')}</a>
+					<a href="/pricing" class:active={active === 'pricing'}>{t('header.pricing')}</a>
+					<a href="/open-source" class="nav-desktop-only" class:active={active === 'open-source'}>{t('header.openSource')}</a>
+						<a href="/refunds" class="nav-tablet-only" class:active={active === 'refunds'}>{t('header.refunds')}</a>
+					<a href="/account" class="nav-desktop-only" class:active={active === 'account'}>{t('header.account')}</a>
 				</nav>
 
 			<div class="td-header-cta">
-				<a href="/studio" class="btn btn-primary btn-sm">Launch Studio</a>
+				<LanguageSwitcher compact />
+				<a href="/studio" class="btn btn-primary btn-sm">{t('header.launchStudio')}</a>
 			</div>
 		</div>
 	</header>
@@ -74,6 +78,9 @@
 		}
 
 		.td-header-cta {
+			display: flex;
+			align-items: center;
+			gap: 10px;
 			flex-shrink: 0;
 		}
 

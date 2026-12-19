@@ -12,6 +12,7 @@
 		import { computeAllLevels, DEFAULT_SLAB_THICKNESS_M } from '#lib/cad/levels.js';
 		import { getSymbolById } from '#lib/cad/symbols.js';
 		import { isDoorKind, wallAngle, wallLength } from '#lib/cad/geometry.js';
+		import { t } from '#lib/i18n/index.svelte.js';
 		import type { StudioStore } from './store.svelte.js';
 
 		interface Props {
@@ -1141,7 +1142,7 @@
 	class="viewport-3d"
 	bind:this={containerEl}
 	role="application"
-	aria-label="3D Architectural Viewport"
+	aria-label={t('viewport3d.ariaLabel')}
 	onpointerdown={onPointerDown}
 	onpointermove={onPointerMove}
 	onpointerup={onPointerUp}
@@ -1150,7 +1151,7 @@
 	<div
 		class="hud-top-right"
 		role="toolbar"
-		aria-label="3D view controls"
+		aria-label={t('viewport3d.controlsAria')}
 		tabindex="-1"
 		onpointerdown={(e) => e.stopPropagation()}
 	>
@@ -1160,61 +1161,61 @@
 					class:active={mode === 'cutaway'}
 					onclick={() => setCameraMode('cutaway')}
 				>
-					Cutaway
+					{t('viewport3d.cutaway')}
 				</button>
 				<button
 					type="button"
 					class:active={mode === 'full'}
 					onclick={() => setCameraMode('full')}
 				>
-					Full Walls
+					{t('viewport3d.fullWalls')}
 				</button>
 				<button
 					type="button"
 					class:active={mode === 'walkthrough'}
 					onclick={() => setCameraMode('walkthrough')}
 				>
-					Walkthrough (WASD)
+					{t('viewport3d.walkthrough')}
 				</button>
 			</div>
 			{#if store.isMultiLevel}
-				<div class="mode-group" role="group" aria-label="3D story scope">
+				<div class="mode-group" role="group" aria-label={t('viewport3d.storyScopeAria')}>
 					<button
 						type="button"
 						class:active={storyScope === 'all'}
 						onclick={() => setStoryScope('all')}
 					>
-						All Floors ({store.levels.length})
+						{t('viewport3d.allFloors', { count: store.levels.length })}
 					</button>
 					<button
 						type="button"
 						class:active={storyScope === 'current'}
 						onclick={() => setStoryScope('current')}
 					>
-						Current Floor
+						{t('viewport3d.currentFloor')}
 					</button>
 				</div>
 			{/if}
-		<button type="button" class="reset-btn" onclick={resetIsoView} title="Reset isometric camera">
-			Iso Reset
+		<button type="button" class="reset-btn" onclick={resetIsoView} title={t('viewport3d.isoResetTitle')}>
+			{t('viewport3d.isoReset')}
 		</button>
 		{#if onOpenExportModal}
 			<button
 				type="button"
 				class="export-cta-btn"
 				onclick={onOpenExportModal}
-				title={store.license.licensed ? 'Export 4K 3D render' : 'Save 4K render or Blueprint PDF'}
+				title={store.license.licensed ? t('viewport3d.exportTitleLicensed') : t('viewport3d.exportTitleFree')}
 			>
-				{store.license.licensed ? 'Save 4K PNG' : 'Save 4K / Blueprint →'}
+				{store.license.licensed ? t('viewport3d.exportLicensed') : t('viewport3d.exportFree')}
 			</button>
 		{/if}
 	</div>
 
 	<div class="hud-bottom-left">
 		{#if mode === 'walkthrough'}
-			WASD / Arrows to walk · Drag to look around
+			{t('viewport3d.hintWalkthrough')}
 		{:else}
-			Drag to orbit · Right-drag or Shift+drag to pan · Scroll to zoom
+			{t('viewport3d.hintOrbit')}
 		{/if}
 	</div>
 </div>
