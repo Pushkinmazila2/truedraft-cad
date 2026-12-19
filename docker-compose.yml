@@ -1,0 +1,16 @@
+services:
+  truedraft-cad:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: truedraft-cad
+    restart: unless-stopped
+    ports:
+      - "3040:3000"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+    volumes:
+      - ./data:/app/data
+      - ./.wrangler:/app/.wrangler
