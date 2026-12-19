@@ -1,3 +1,11 @@
+<div align="center">
+
+| 🇺🇸 English (Original) | 🇷🇺 Русский (Перевод) |
+| :---: | :---: |
+| [![English](https://img.shields.io/badge/README-English-2563eb?style=for-the-badge)](README.md)<br>Original documentation | [![Русский](https://img.shields.io/badge/README-Русский-16a34a?style=for-the-badge)](README.ru.md)<br>Перевод документации на русский |
+
+</div>
+
 # TrueDraft CAD
 
 **Open-source (`AGPL-3.0`) browser-native 2D/3D Floor Plan CAD, AutoCAD `.DXF` Importer, Sketch-to-CAD Trace, Real-Time 3D Walkthrough, Watertight 3D-Print `.STL` Exporter, and True-to-Scale Architectural Blueprint PDF + AutoCAD DXF R12 + 3D OBJ Studio.**

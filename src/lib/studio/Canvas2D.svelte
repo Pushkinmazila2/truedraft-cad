@@ -23,6 +23,10 @@
 	} from '#lib/cad/geometry.js';
 	import { roomSnapTargets, snapRoomDelta, type RoomSnapKind } from '#lib/cad/roomMove.js';
 	import { itemsInRect, selectionSnapInfo, type MarqueeMode } from '#lib/cad/selectionOps.js';
+	import {
+		computeFixtureWallDistances,
+		computeOpeningWallDistances
+	} from '#lib/cad/placementGuides.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import type { Selection } from './store.svelte.js';
 	import type { StudioStore } from './store.svelte.js';
@@ -1245,6 +1249,49 @@
 		store.setMeasuredLength(target, meters);
 	}
 
+	function drawOpeningGuides(
+		ctx: CanvasRenderingContext2D,
+		wall: Wall,
+		op: Opening,
+		z: number,
+		bgColor: string
+	): void {
+		const guides = computeOpeningWallDistances(wall, op, store.plan.openings);
+		for (const g of guides) {
+			drawDimensionLine(
+				ctx,
+				g.p1,
+				g.p2,
+				g.offsetM,
+				formatLength(g.distM, store.plan.units),
+				z,
+				'#1D4ED8',
+				bgColor
+			);
+		}
+	}
+
+	function drawFixtureGuides(
+		ctx: CanvasRenderingContext2D,
+		fx: Fixture,
+		z: number,
+		bgColor: string
+	): void {
+		const guides = computeFixtureWallDistances(fx, store.plan.walls);
+		for (const g of guides) {
+			drawDimensionLine(
+				ctx,
+				g.p1,
+				g.p2,
+				0,
+				formatLength(g.distM, store.plan.units),
+				z,
+				'#1D4ED8',
+				bgColor
+			);
+		}
+	}
+
 	function drawDimensionLine(
 		ctx: CanvasRenderingContext2D,
 		p1: Point2D,
@@ -1469,6 +1516,16 @@
 				ctx.globalAlpha = 0.78;
 				drawOpening(ctx, hit.wall, previewOp, z, bgColor, true);
 				ctx.restore();
+				drawOpeningGuides(ctx, hit.wall, previewOp, z, bgColor);
+			}
+		}
+
+		// Selected or sliding opening distance guides
+		if (store.selection?.kind === 'opening' && store.plan.layers.openings) {
+			const op = store.plan.openings.find((o) => o.id === store.selection?.id);
+			const wall = op ? store.plan.walls.find((w) => w.id === op.wallId) : undefined;
+			if (op && wall) {
+				drawOpeningGuides(ctx, wall, op, z, bgColor);
 			}
 		}
 
@@ -1490,6 +1547,15 @@
 				ctx.globalAlpha = 0.65;
 				drawFixture(ctx, ghost, z, true);
 				ctx.restore();
+				drawFixtureGuides(ctx, ghost, z, bgColor);
+			}
+		}
+
+		// Selected or moving fixture distance guides
+		if (store.selection?.kind === 'fixture' && store.plan.layers.fixtures) {
+			const fx = store.plan.fixtures.find((f) => f.id === store.selection?.id);
+			if (fx) {
+				drawFixtureGuides(ctx, fx, z, bgColor);
 			}
 		}
 
