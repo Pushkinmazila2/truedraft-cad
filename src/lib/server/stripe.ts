@@ -98,7 +98,11 @@ export async function createCheckoutSession(params: {
 		cancel_url: `${params.origin}/studio?checkout=canceled`
 	};
 
-	if (params.promoCode && params.promoPercentOff) {
+		if (params.origin.startsWith('https://')) {
+			fields['line_items[0][price_data][product_data][images][0]'] = `${params.origin}/icon-512.png`;
+		}
+
+		if (params.promoCode && params.promoPercentOff) {
 		fields['metadata[promo_code]'] = params.promoCode;
 		fields['metadata[base_amount_cents]'] = String(cfg.amountCents);
 		fields['metadata[discount_percent]'] = String(params.promoPercentOff);
