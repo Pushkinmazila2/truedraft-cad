@@ -6,11 +6,16 @@ services:
     container_name: truedraft-cad
     restart: unless-stopped
     ports:
-      - "3040:3000"
+      - "3040:3040"
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       - NODE_ENV=production
-    volumes:
-      - ./data:/app/data
-      - ./.wrangler:/app/.wrangler
+      - HOST=0.0.0.0
+      - PORT=3040
+      # Переменные для ИИ-трассировки эскизов (опционально):
+      - VISION_API_URL=${VISION_API_URL:-}
+      - VISION_MODEL=${VISION_MODEL:-vision-floorplan-default}
+      - VISION_FALLBACK_MODEL=${VISION_FALLBACK_MODEL:-vision-floorplan-fallback}
+
